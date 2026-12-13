@@ -14,7 +14,10 @@ import argparse, json, re, subprocess
 from difflib import SequenceMatcher
 from pathlib import Path
 
-norm = lambda w: re.sub(r'[^\w]+', '', w.lower())
+def norm(w):
+    w = re.sub(r'[\u064B-\u065F\u0670]', '', w.lower())
+    w = w.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه').replace('ى', 'ي')
+    return re.sub(r'[^\w]+', '', w)
 
 
 def align(script_words, heard, t0, t1):
@@ -22,7 +25,10 @@ def align(script_words, heard, t0, t1):
     a = [norm(w) for w in script_words]; b = [norm(h[0]) for h in heard]
     times = [None] * len(a)
     for blk in SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks():
-        for k in range(blk.size): times[blk.a + k] = (heard[blk.b + k][1], heard[blk.b + k][2])
+        for k in range(blk.size):
+            hs, he = heard[blk.b + k][1], heard[blk.b + k][2]
+            if he - hs <= 1.25:
+                times[blk.a + k] = (hs, he)
     # fill gaps between matched neighbours, split by word length
     i = 0
     while i < len(a):
@@ -35,6 +41,10 @@ def align(script_words, heard, t0, t1):
         L = [max(1, len(a[k])) for k in range(i, j)]; tot = sum(L); c = lo
         for k, l in zip(range(i, j), L): d = (hi - lo) * l / tot; times[k] = (c, c + d * 0.9); c += d
         i = j
+    # Guard against Whisper collapsing trailing words into <0.09s/word on a single line
+    if any((e - s) < 0.06 for s, e in times) or any((e - s) > 1.35 for s, e in times):
+        L = [max(1, len(w)) + 2.0 for w in script_words]; tot = sum(L) or 1; c = t0
+        return [(c_ := c, c_ + d * 0.9, c := c_ + d)[:2] for d in ((t1 - t0) * l / tot for l in L)]
     return times
 
 
@@ -56,16 +66,16 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('project'); ap.add_argument('--audio'); a = ap.parse_args()
     P = Path(a.project); S = json.loads((P / 'script.json').read_text(encoding='utf-8'))
     voice_name = S.get('voice', '')
-    if not a.audio and (voice_name.endswith('Neural') or voice_name.startswith(('piper:', 'clone:')) or voice_name == 'eg-chatterbox'):
+    if not a.audio and (voice_name.endswith('Neural') or voice_name.startswith(('piper:', 'clone:', 'voicetut:')) or voice_name in ('eg-chatterbox', 'voicetut')):
         if voice_name.endswith('Neural') and (P / 'data/words.json').exists():
             print('data/words.json already aligned by edge-tts WordBoundary')
             return
-        if voice_name == 'eg-chatterbox' or voice_name.startswith('clone:'):
-            # Align per-line inside each exact TTS line window using Whisper 'base' Arabic
+        if voice_name in ('eg-chatterbox', 'voicetut') or voice_name.startswith(('clone:', 'voicetut:')):
+            # Align per-line inside each exact TTS line window using Whisper 'small' Arabic
             try:
                 from faster_whisper import WhisperModel
                 import numpy as np
-                model = WhisperModel('base', device='cpu', compute_type='int8')
+                model = WhisperModel('small', device='cpu', compute_type='int8')
                 raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(P / 'data/narration.wav'), '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True, check=True).stdout
                 segs, _ = model.transcribe(np.frombuffer(raw, dtype=np.float32), language='ar', word_timestamps=True, vad_filter=False)
                 heard_all = [(w.word.strip(), w.start + 0.03, w.end) for s in segs for w in s.words]
@@ -93,7 +103,7 @@ def main():
                             words.append({'w': w, 'line': i, 's': round(c, 3), 'e': round(c + d * 0.9, 3)}); c += d
                 (P / 'data/words.json').write_text(json.dumps(words, indent=1, ensure_ascii=False), encoding='utf-8')
                 (P / 'data/words.txt').write_text('\n'.join(f"{w['s']:7.2f} {w['e']:7.2f}  L{w['line']:<2d} {w['w']}" for w in words), encoding='utf-8')
-                print(f'data/words.json: {len(words)} words (Whisper base per-line Arabic, heard {len(heard_all)})')
+                print(f'data/words.json: {len(words)} words (Whisper small per-line Arabic, heard {len(heard_all)})')
                 for li, nh, nt, ltxt in low_conf:
                     print(f'[WARN] Line {li} low Whisper match ({nh}/{nt} words) - audition audio & consider: voice.py {P} --fix-lines {li} ({ltxt[:40]})')
                 return

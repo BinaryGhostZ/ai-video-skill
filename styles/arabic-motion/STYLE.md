@@ -4,11 +4,10 @@ Modern hybrid 2D animation for Arabic/Egyptian Reels, TikTok, and YouTube Shorts
 - **Strict Character Lock:** When using the channel's Hero, pass [`assets/fekra_hero_ref.jpg`](../../assets/fekra_hero_ref.jpg) (`assets/character.json` 2D style) to EVERY scene prompt—keep consistent 2D linework/clothing across all shots, show anatomy overlays on the Hero rather than strangers, and never introduce secondary characters unless scripted.
 
 ## 1. Voice & Articulation Rules (CRITICAL)
-- **Primary Crisp Egyptian (`"voice": "voicetut:Tareq"` / `"voicetut:Karim"`):** uses local RTX GPU `VoiceTut-TTS` (`venv-vt`, `mohammedaly22/VoiceTut-TTS`, 380h Egyptian OmniVoice fine-tune) for crisp native consonants and Arabic-English code-switching. Keep `"speed": 1.0–1.03`, `"voicetut_steps": 40`. Fallback option: `"eg-chatterbox"` (`AliAbdallah/egyptian-arabic-tts-chatterbox`).
+- **Authentic Egyptian (`"voice": "eg-chatterbox"`):** uses local RTX GPU Chatterbox fine-tune (`AliAbdallah/egyptian-arabic-tts-chatterbox`) as the channel's primary natural Egyptian voice (optional alternate `voicetut:Tareq` / `voicetut:Karim` also available).
 - **Clear natural speed:** keep `"speed": 1.0` (never push above `1.05`) and `"temperature": 0.48–0.55` so every syllable is crisp and never slurred or hallucinated.
-- **Egyptian Phonetics (`voicetut` vs `eg-chatterbox`):**
-  - For `voicetut:*`: normal colloquial Egyptian with light shadda works out of the box; use `"قَناتْ <اسم>"` in `"tts"` (auto-handled by `voicetut_tts_runner.py`) for construct-state `قناة` and vowelize ambiguous words like `"مِعْدِتَك"` or `"بِيْفَرَّقْش"`.
-  - For `eg-chatterbox`: replace weak/slurred loanwords or heavy `ق` with crisp Egyptian synonyms (`"التمرين"` instead of `"الجيم"`, `"قانون"` instead of `"قاعدة"` where `ق` becomes a glottal stop).
+- **Egyptian Phonetics (`eg-chatterbox`):**
+  - Replace weak/slurred loanwords or heavy `ق` with crisp Egyptian synonyms (`"التمرين"` instead of `"الجيم"`, `"قانون"` instead of `"قاعدة"` where `ق` becomes a glottal stop).
   - Separate negated imperatives (`"ما تستناش"` not `"متستناش"`) and add explicit shadda/harakat on doubled consonants (`"هتنفّذ"`, `"الجدّ بجد"`, `"تتحمّس"`).
   - Isolate foreign names (e.g., `"بتاع ميل روبنز:"`) in their own line before rapid `"عدّ.. خمسة، أربعة، تلاتة، اتنين، واحد!"` countdowns.
   - Fix single bad lines by generating takes (`review/takes/*.wav`), auditioning them, and RMS-splicing them into `data/narration.wav` + `data/lines.json` instead of regenerating working lines.
