@@ -203,10 +203,8 @@ def main():
             for vf in sorted(vdir.glob('*.wav')):
                 print(f'clone:{vf.stem:6s} Custom zero-shot clone ({vf})')
         return
-    ensure_models()
-    if a.download: return
+    if a.download: ensure_models(); return
     if not a.project: ap.error('project folder missing')
-    from kokoro_onnx import Kokoro
     P = Path(a.project); S = json.loads((P / 'script.json').read_text(encoding='utf-8'))
     voice = a.voice or S.get('voice', 'am_michael'); speed = a.speed or S.get('speed', 1.0)
     if voice == 'voicetut' or voice.startswith('voicetut:'):
@@ -234,20 +232,25 @@ def main():
         if a.seed_offset:
             cmd += ['--seed-offset', str(a.seed_offset)]
         subprocess.run(cmd, check=True)
-        # Auto-QA retry loop on full Chatterbox synthesis: catch random slurred seeds (<0.84) via Whisper
+        # Auto-QA: Whisper re-hears each line; sentences with a suspect line get a new take (2 tries), then a final report.
+        # Threshold = qa_audio's ("qa_min_score" in script.json): Whisper small mishears Egyptian, so a strict score
+        # re-rolls lines that were fine.
         if not a.fix_lines and not a.spot_check and S.get('auto_qa_retry', True):
-            qa_py = Path(__file__).with_name('qa_audio.py')
-            for offset in (13, 29):
-                res = subprocess.run([sys.executable, str(qa_py), str(P), '--model', 'small', '--min-score', '0.84'], capture_output=True, text=True)
-                bad_idxs = [m for ln in res.stdout.splitlines() if ln.strip().startswith('[WARN]') for m in re.findall(r'L(\d+)', ln)]
-                if not bad_idxs:
+            qa = [sys.executable, str(Path(__file__).with_name('qa_audio.py')), str(P), '--min-score', str(S.get('qa_min_score', 0.62))]
+            for offset in (13, 29, None):
+                res = subprocess.run(qa, capture_output=True, text=True)
+                bad = sorted({m for ln in res.stdout.splitlines() if ln.strip().startswith('[WARN]') for m in re.findall(r'L(\d+)', ln)}, key=int)
+                if not bad or offset is None:
+                    print(res.stdout.strip() if bad else '[AUTO-QA] all lines pass', flush=True)
                     break
-                print(f'[AUTO-QA] Retrying slurred lines {",".join(bad_idxs)} with seed_offset={offset}...', flush=True)
-                subprocess.run([py_eg, str(Path(__file__).with_name('egyptian_tts.py')), str(P), '--fix-lines', ','.join(bad_idxs), '--seed-offset', str(offset)], check=True)
+                print(f'[AUTO-QA] new take for the sentences holding lines {",".join(bad)} (seed_offset={offset})', flush=True)
+                subprocess.run([py_eg, str(Path(__file__).with_name('egyptian_tts.py')), str(P), '--fix-lines', ','.join(bad), '--seed-offset', str(offset)], check=True)
         return
     pitch = S.get('pitch', '+0Hz'); tighten = S.get('tighten_silences', True)
     is_edge = voice.endswith('Neural')
     is_piper = voice.startswith('piper:')
+    if not (is_edge or is_piper):
+        ensure_models(); from kokoro_onnx import Kokoro
     k = None if (is_edge or is_piper) else Kokoro(str(KDIR / 'kokoro-v1.0.onnx'), str(KDIR / 'voices-v1.0.bin'))
     lang = 'en-gb' if voice.startswith('b') else 'en-us'
     say = lambda text: (
