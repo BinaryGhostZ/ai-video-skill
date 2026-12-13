@@ -234,7 +234,7 @@ def main():
             if i < len(S['lines']) - 1:
                 gap = np.zeros(int(float(ln.get('gap', S.get('gap', 0.10))) * SR))
                 out.append(gap); t += len(gap) / SR
-        out.append(np.zeros(int(float(S.get('outro', 0.7)) * SR)))
+        out.append(np.zeros(int(float(S.get('outro', 0.28)) * SR)))
     else:
         groups, cur = [], []
         for i, ln in enumerate(S['lines']):
@@ -281,9 +281,12 @@ def main():
             out += [x, gap]
             t += (len(x) + len(gap)) / SR
 
-        out.append(np.zeros(int(float(S.get('outro', 0.7)) * SR)))
+        out.append(np.zeros(int(float(S.get('outro', 0.28)) * SR)))
 
     y = np.concatenate(out)
+    fade_n = min(int(0.03 * SR), len(y) // 10)
+    if fade_n > 1:
+        y[-fade_n:] *= np.linspace(1.0, 0.0, fade_n)
     y = y / (np.abs(y).max() + 1e-9) * 0.9
     (P / 'data').mkdir(exist_ok=True)
     wavfile.write(P / 'data/narration.wav', SR, (y * 32767).astype(np.int16))

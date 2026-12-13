@@ -138,10 +138,11 @@ def main():
             if ('Hero' in st) and not meta.get('character_ref'):
                 errs.append(f'Character Identity Lock missing character_ref on Hero asset key "{ak}"')
 
-    # Visual Harmony Audit (Hard Rule 5): warn if top label/pill copies long exact phrase of simultaneous caption
+    # Visual Harmony, Pose Variety & Tail Silence Audits (QA Agent)
     shots_p = P / 'src' / 'shots.js'
     if shots_p.exists():
         import re
+        from collections import Counter
         stxt = shots_p.read_text(encoding='utf-8')
         pills = re.findall(r"(?:pill|label)\(\s*'([^']{4,})'", stxt)
         cap_texts = ' '.join((ln.get('caps') or ln.get('text', '')) for ln in S.get('lines', []))
@@ -149,6 +150,28 @@ def main():
             clean_p = re.sub(r'[^\w\s\u0600-\u06FF]', '', pl).strip()
             if len(clean_p.split()) >= 3 and clean_p in re.sub(r'[*|]', '', cap_texts):
                 print(f'[WARN] Visual Harmony: label "{pl}" repeats full caption phrase — consider shorter label.')
+        # Warn if a single shot stacks >1 pill/label or the same primary Hero pose repeats >2 times
+        shot_blocks = stxt.split("add({ id:")[1:]
+        shot_bases = []
+        for blk in shot_blocks:
+            sid = blk.split("'", 2)[1] if "'" in blk else '?'
+            body = blk.split("cue(")[0]
+            if len(re.findall(r"(?:pill|label)\(", body)) > 1:
+                print(f'[WARN] Crowd check: shot {sid} renders multiple overlapping pills/labels (keep <=1 on Hero).')
+            m_asset = re.search(r"(?:lpFrame\('([0-9a-zA-Z_]+?)_lp'|assets\['([0-9a-zA-Z_]+?)'\])", body)
+            if m_asset:
+                raw_k = m_asset.group(1) or m_asset.group(2)
+                shot_bases.append(re.sub(r'_(?:fg|bg|depth|lp)$', '', raw_k))
+        for k, cnt in Counter(shot_bases).items():
+            if cnt > 3 and k not in ('bg',):
+                print(f'[WARN] Pose Variety: asset "{k}" reused across {cnt} shots — vary Hero poses.')
+    lines_p = P / 'data' / 'lines.json'
+    if lines_p.exists():
+        lj = json.loads(lines_p.read_text(encoding='utf-8'))
+        ls = lj.get('lines') or []
+        tail_s = float(lj.get('duration', 0)) - float(ls[-1].get('end', 0)) if ls else 0.0
+        if tail_s > 0.55:
+            print(f'[WARN] Voice Tail: {tail_s:.2f}s dead silence after last word (set outro <= 0.25s).')
 
     pub_p = write_publish_pack(P, S, info)
     print(f'Publish pack: {pub_p}')
