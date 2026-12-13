@@ -1,0 +1,35 @@
+{
+ "duration": 9.856,
+ "cues": [
+  {
+   "t": 0.1,
+   "type": "tock"
+  },
+  {
+   "t": 1.568,
+   "type": "pop"
+  },
+  {
+   "t": 3.29,
+   "type": "whoosh"
+  },
+  {
+   "t": 4.71,
+   "type": "slam"
+  },
+  {
+   "t": 4.768,
+   "type": "riser",
+   "dur": 1.1
+  },
+  {
+   "t": 5.888,
+   "type": "boom"
+  },
+  {
+   "t": 8.156,
+   "type": "sparkle",
+   "dur": 1
+  }
+ ]
+}

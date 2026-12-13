@@ -28,6 +28,18 @@ if [ -x "$PY" ]; then
   if "$PY" -c "$CHECK" 2>/dev/null; then say python-env "ok ($VENV)"; else say python-env "BROKEN: run  $PY -m pip install numpy scipy kokoro-onnx faster-whisper"; ok=0; fi
   if "$PY" "$SKILL/scripts/voice.py" --download >/dev/null 2>&1; then say voice "ok (Kokoro, $FH/kokoro)"; else say voice "model download FAILED (check the internet connection, re-run)"; ok=0; fi
   if "$PY" -c "from faster_whisper import WhisperModel; WhisperModel('small.en', device='cpu', compute_type='int8')" >/dev/null 2>&1; then say whisper "ok (small.en)"; else say whisper "model download FAILED (re-run setup.sh)"; ok=0; fi
+  if [ "${1:-}" = "--arabic" ]; then
+    echo "installing Arabic TTS helpers (edge-tts, piper-tts, multilingual Whisper base)..."
+    if command -v uv >/dev/null; then uv pip install --python "$PY" -q edge-tts piper-tts >/dev/null 2>&1
+    else "$PY" -m pip install -q edge-tts piper-tts >/dev/null 2>&1; fi
+    "$PY" -c "from faster_whisper import WhisperModel; WhisperModel('base', device='cpu', compute_type='int8')" >/dev/null 2>&1 && say whisper-ar "ok (base)"
+    mkdir -p "$FH/piper"
+    if [ ! -f "$FH/piper/ar_JO-kareem-medium.onnx" ]; then
+      curl -sSL -o "$FH/piper/ar_JO-kareem-medium.onnx" "https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx"
+      curl -sSL -o "$FH/piper/ar_JO-kareem-medium.onnx.json" "https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx.json"
+    fi
+    say arabic-tts "ok (edge-tts + piper)"
+  fi
 else say python-env "MISSING: install Python 3.10+ (python.org) or uv (docs.astral.sh/uv)"; ok=0; fi
 chmod +x "$SKILL"/scripts/*.sh "$SKILL"/scripts/py 2>/dev/null
 [ $ok = 1 ] && echo "All set" || { echo "Fix the MISSING items above, then run setup.sh again."; exit 1; }

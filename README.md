@@ -1,34 +1,45 @@
-# AI Antigravity Video Skill
+# AI Video Skill (Universal — Works with Any AI Model)
 
-Narrated faceless shorts (YouTube Shorts, TikTok, Reels) made 100% in code on your own computer: script, AI voice,
-word-synced captions, animation, sound effects and music, rendered to MP4. No AI video, no API keys, no credits.
+Narrated faceless shorts (YouTube Shorts, TikTok, Reels) made in code on your own computer: script, AI voice, word-synced kinetic captions, 2D/3D animation, sound effects, dynamic music, and GPU-accelerated MP4 rendering. Works across **Antigravity, Claude Code, OpenAI Codex, Cursor, Gemini CLI, and Windsurf**.
 
-**Styles** (each has a style sheet, a style guide and a finished example video project)
-1. **Deep Dive 3D** (flagship): Zack D. Films-like 3D "What happens if…?" explainers. Example: *What happens if you hold your breath?*
-2. **Night File 3D**: unsolved mysteries and true crime in dark 3D rooms. Example: *The man who jumped out of a plane* (D.B. Cooper).
-3. **Inside Out**: flat 2D x-ray explainers. Example: *What if you swallow gum?*
-4. **Stick Story**: stick-figure survival steps. Example: *What if the power went out for 3 days?*
-5. **Paper Atlas**: history in cut paper and maps. Example: *How one bakery burned down London*.
-6. **Tall Tale 3D**: funny true stories, flat 2D cartoon people in a sunny 3D world. Example: *The girl who was mailed to grandma*.
+## Styles (`styles/<style>/`)
+1. **Arabic Motion Pro (`arabic-motion`)**: Egyptian & Arabic Reels/Shorts with kinetic RTL captions, top 2-line hook banner, authentic Egyptian voice (`eg-chatterbox` + zero-shot voice cloning), dynamic beat-drop audio, and support for pure 2D code OR `9:16` / `4:3` AI illustrations.
+2. **Deep Dive 3D (`deep-dive`)**: Zack D. Films-like 3D "What happens if…?" explainers (Three.js).
+3. **Night File 3D (`night-file`)**: Unsolved mysteries and true crime in dark 3D rooms.
+4. **Inside Out (`inside-out`)**: Flat 2D x-ray explainers.
+5. **Stick Story (`stick-story`)**: Stick-figure survival steps.
+6. **Paper Atlas (`paper-atlas`)**: History in cut paper and maps.
+7. **Tall Tale 3D (`tall-tale`)**: Funny true stories, 2D cartoon people in a sunny 3D world.
 
-**How it works**
-script.json → Kokoro voice (local, free) → Whisper word timings (local, free) → shots drawn in code, each cut and caption
-placed on its word → procedural sound + music → headless Chrome captures every frame → ffmpeg renders the MP4.
-The engine checks a contact sheet of the whole video before you ever see it.
-Optional: when requested, the agent can upload the finished short to your YouTube channel through Zapier (it confirms title, visibility and category first).
+## Install for Any AI Agent / Model
+- **Antigravity:**
+  ```bash
+  git clone https://github.com/BinaryGhostZ/ai-video-skill.git ~/.gemini/config/skills/ai-video-skill
+  ```
+- **Claude Code:**
+  ```bash
+  git clone https://github.com/BinaryGhostZ/ai-video-skill.git ~/.claude/skills/ai-video-skill
+  ```
+- **OpenAI Codex / Universal `.agents`:**
+  ```bash
+  git clone https://github.com/BinaryGhostZ/ai-video-skill.git ~/.agents/skills/ai-video-skill
+  ```
+- **Cursor / Any Workspace:** clone into `.agents/skills/ai-video-skill` inside your project; [`AGENTS.md`](./AGENTS.md), [`CLAUDE.md`](./CLAUDE.md), and [`SKILL.md`](./SKILL.md) are discovered automatically.
 
-**Needs:** Antigravity / Agentic Assistant (or any environment with terminal/bash execution), Node.js 22+, ffmpeg, Google Chrome, Python 3.10+, ~1 GB for the
-voice and Whisper models. Automated scripts install what's missing.
+## Setup (run in Git Bash on Windows, or bash on macOS/Linux)
+1. Core setup (Node 22+, ffmpeg, Chrome, Python 3.10+, Kokoro + Whisper):
+   ```bash
+   bash scripts/setup.sh
+   ```
+2. Optional Arabic voices + GPU Egyptian TTS (`eg-chatterbox`, requires NVIDIA CUDA GPU for fast generation):
+   ```bash
+   bash scripts/setup.sh --arabic
+   ```
+3. Verify every style end-to-end:
+   ```bash
+   bash scripts/selftest.sh
+   ```
 
-**Windows:** run the scripts in Git Bash (installed with Git for Windows).
-
-**Install:** place this repository in your skills directory, then run `bash scripts/setup.sh` (prints "All set")
-and `bash scripts/selftest.sh` (prints "SELFTEST PASSED"). Start a session and prompt:
-"Make a Deep Dive 3D short: what happens if you crack your knuckles?"
-
-**Layout:** `SKILL.md` (the core skill specification) · `scripts/` (setup, selftest, new_video, voice, words, estimate) ·
-`styles/<style>/` (`style-sheet.png`, `STYLE.md`, `example/` = a complete project that renders as-is).
-
-**Licenses:** the code, stories, drawings and sound are original and free to use in your videos. Inter font: SIL Open Font
-License 1.1. Installed on first use: Kokoro-82M (Apache-2.0) via kokoro-onnx (MIT), faster-whisper + Whisper small.en (MIT),
-numpy, scipy.
+## Prompt Examples
+- `"اعمل فيديو عربي بستايل arabic-motion بصوت eg-chatterbox وموسيقى dynamic عن: [الموضوع]"`
+- `"Make a Deep Dive 3D short: what happens if you crack your knuckles?"`

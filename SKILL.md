@@ -18,10 +18,11 @@ local Whisper word timing, numpy sound. No AI images or video, no API keys, no c
 | **Stick Story** `stick-story` | "What would you do if…?" survival steps: stick people with acting eyes, flat rooms day/night, gold step cards | 30-45 s · 9:16 |
 | **Paper Atlas** `paper-atlas` | history in cut paper: parchment maps, crimson routes, gold date ribbons, period figures | 30-45 s · 9:16 |
 | **Tall Tale 3D** `tall-tale` | funny true stories: flat 2D cartoon people (big round heads, ink outlines) acting in a sunny 3D small-town world, camera always moving, one-word captions | 40-60 s · 9:16 |
+| **Arabic Motion Pro** `arabic-motion` | Egyptian/Arabic Reels & Shorts: kinetic RTL captions, top 2-line hook banner, authentic Egyptian voice (`eg-chatterbox` + voice cloning), dynamic beat-drop audio, supports pure 2D code OR Nano Pro (`image-generator`) scenes | 30-55 s · 9:16 |
 
 Which style: body / health / science "what happens if" → **Deep Dive 3D** (or **Inside Out** for a lighter, faster 2D
 look) · creepy, unexplained, true crime, "this happened in 1971" → **Night File 3D** · survival, life hacks, "here's what
-you do" → **Stick Story** · a historical event, "how X happened" → **Paper Atlas** · a funny or clever true story, a con, a loophole, "this guy did X" → **Tall Tale 3D**. If it isn't obvious, ask once.
+you do" → **Stick Story** · a historical event, "how X happened" → **Paper Atlas** · a funny or clever true story, a con, a loophole, "this guy did X" → **Tall Tale 3D** · **Egyptian / Arabic Reels, psychology/self-improvement, or Nano Pro hybrid visuals → `arabic-motion`** (or use `"voice": "eg-chatterbox"` with any style!). If it isn't obvious, ask once.
 
 Each style = `styles/<style>/style-sheet.png` (the look in one image, drawn by the style's own code) + `STYLE.md` (the rules + the engine manual) +
 `example/` (a complete project that renders as-is). **Read the style's STYLE.md in full before planning.**
@@ -78,33 +79,12 @@ frames full size. For every frame ask:
 Fix, re-render the sheet, re-check. Tell the user what you caught and fixed.
 
 ## 5. Deliver
-Open the MP4 for the user. Also give: a share copy if > 35 MB (`ffmpeg -i in.mp4 -c:v libx264 -crf 21 -preset slow -c:a aac
--b:a 160k -movflags +faststart share.mp4`), the best cover frame (`capture.mjs frames`), a title, a caption and 5-8 hashtags.
+Open or preview the rendered MP4 for the user (using the host editor/OS file opener or browser preview). Also provide: a share copy if > 35 MB (`ffmpeg -i in.mp4 -c:v libx264 -crf 21 -preset slow -c:a aac -b:a 160k -movflags +faststart share.mp4`), the best cover frame (`capture.mjs frames`), a title, a caption and 5-8 hashtags.
 For own-recording mode, also give them the script with each line's timing to read against. Offer one round of precise changes
 and re-render only what changed.
 
-## 5b. Publish to YouTube via Zapier (only when the user asks to upload)
-All calls are Code Mode tools: run them inside `execute` as `tools.zapier.*` (do not call them as normal tools). Validated once in a real upload; the values below are exact.
-
-1. **Connect.** If `list_zapier_skills` has a saved skill for uploading, use it. Otherwise make sure the YouTube app is enabled:
-   `discover_zapier_actions({ app: "YouTube" })` → `enable_zapier_action({ selected_api: "YouTubeV4CLIAPI", app_display_name: "YouTube", action: "upload_video" })`.
-   If no connection exists yet, `manage_zapier_connections({ selected_api: "YouTubeV4CLIAPI" })` returns a connect URL for the user.
-2. **Host the file.** The action's `video` / `thumbnail` params need a URL Zapier's servers can fetch; a local path is silently wrong.
-   Put the MP4 on a temp host, in this order (all tested 2026-11-03; on Windows use `curl.exe`):
-   - a. **litterbox** (1 h to 72 h expiry, up to 1 GB): `curl -F "reqtype=fileupload" -F "time=1h" -F "fileToUpload=@renders/<name>.mp4" https://litterbox.catbox.moe/resources/internals/api.php` → returns the direct URL as plain text.
-   - b. **uguu.se** (about 3 h expiry, good for shorts under 35 MB): `curl -F "files[]=@renders/<name>.mp4" https://uguu.se/upload` → returns JSON; use `files[0].url` (the `d.uguu.se/...` link).
-   - c. **catbox** (permanent, no expiry): same call as (a) without `-F "time=1h"`. Public forever, so only with the user's OK.
-   - Skip these (verified broken 2026-11-03, don't waste retries): 0x0.st (uploads disabled), tmpfiles.org (link is a viewer page, not the raw file), gofile.io (raw download needs an account token), file.io (curl API redirects to its web app), bashupload.com, temp.sh (dead).
-   - **Always verify** the URL before using it: `curl -sSI <url>` must return 200/206 with a video content-type. Never trust a host's JSON without checking.
-   - Tell the user this puts their video on a public temp host that expires by itself.
-3. **Confirm first.** This writes to the user's real channel, so confirm before executing: title, visibility (private / unlisted / public) and category.
-   Resolve `category_id` with `inspect_zapier_actions({ tool_name: "youtube_upload_video", enum_property: "category_id" })` if needed.
-   Comedy = 23 (default suggestion for Tall Tale and Deep Dive), Education = 27, Pets & Animals = 15.
-4. **Upload.**
-   `execute_zapier_write_action({ selected_api: "YouTubeV4CLIAPI", action: "upload_video", tool_name: "youtube_upload_video", params: { video: "<temp URL>", title, description (end it with #shorts), tags: [5-8 hashtags without #], category_id: "23", privacy_status, made_for_kids: false, embeddable: true, notify_subscribers: true, default_language: "en", license: "youtube" } })`
-5. **Report.** The result contains `id`; the link is `https://www.youtube.com/watch?v=<id>`. A vertical video of 60 s or less becomes a Short automatically (no extra field).
-   Open the local file for the user (`tools.browser.preview({ path: "renders/<name>.mp4" })`) and give the YouTube URL in text. The in-app browser often fails to load youtube.com with ERR_ABORTED; that is not a failed upload.
-6. **Thumbnails.** Unlisted uploads don't take a custom thumbnail through this action; offer the saved cover frame if the user later makes the video public.
+## 5b. Publish to YouTube (optional, only when the user asks to upload)
+Works with whatever integration is active in your environment (Zapier MCP / YouTube CLI / YouTube Data API). Always confirm **title**, **visibility** (`private` / `unlisted` / `public`), and **category** with the user before uploading. If using a cloud action that requires a public URL (e.g. Zapier), host temporarily (`litterbox.catbox.moe` 1 h expiry or `uguu.se`), verify `curl -sSI <url>` returns 200/206 video content-type, warn the user it's a temporary public link, and return `https://www.youtube.com/watch?v=<id>`. Vertical videos ≤ 60 s become YouTube Shorts automatically.
 
 ## Adding a new style (when the user asks)
 Make `styles/<new-style>/` with `style-sheet.png`, `STYLE.md` (same sections as Inside Out: look rules, palette, format,
@@ -119,6 +99,12 @@ They render real 3D with three.js in headless Chrome. With a graphics card it's 
 FPS=24` in front of `node tools/capture.mjs ...` (≈2 s per frame; tell the user the render time up front, run it in the
 background, and QA with `sheet review/all.jpg 1 10` first). Their STYLE.md files list the 3D API.
 
+## Arabic & Egyptian Reels (`arabic-motion` + `eg-chatterbox`) & GPU Acceleration
+- **Voice:** use `"voice": "eg-chatterbox"` (local RTX GPU Chatterbox fine-tune for authentic Egyptian dialect) with `"speed": 1.0`, `"temperature": 0.55`, and `"keep_silence": 0.11`. Never exceed `speed: 1.05` or words slur/clip. Override per-line `"exaggeration"` (`0.48` calm vs `0.72` excited hook/countdown) and `"seed"`, and pass `"ref_audio": "path/to/voice.wav"` for zero-shot cloning of the user's own voice. (`words.py` automatically aligns Arabic words per-line with Whisper `base`).
+- **Framing & Visuals:** `arabic-motion` uses a tall stage (`y = 246..1266`, `1032x1020`) with `CAP.y = 1445` so there is no dead gap under the artwork and captions sit cleanly above the platform UI zone. Never pan/zoom so tightly that a character gets cropped on the left/right edge. Supports pure vector motion graphics AND `image-generator` (Nano Pro) scenes via `K.drawStage`, `K.meterBar`, `K.countRing`, `K.glowBox`, `K.ctaBadges`.
+- **Dynamic Audio & SFX:** `"music": "dynamic"` + `"beatDrop": <seconds>` transitions from warm Lo-Fi pad to energetic beat drop. Always place clear audible SFX on key beats: `bell` on alarms, `count` (`{ pitch: 1.0..1.4 }`) on `5-4-3-2-1` countdowns, `riser` + `boom` on the drop, `slam` on X marks, `pop` on badges.
+- **GPU Rendering:** `capture.mjs` automatically uses NVIDIA `h264_nvenc` hardware encoding when available (falling back to `libx264`), and headless Chrome uses hardware WebGL for 3D styles (`deep-dive`, `night-file`, `tall-tale`).
+
 ## Never
-Generate images or video with AI; spend the user's money or credits; upload to YouTube or any host without the user asking and confirming; copy another creator's script, shots or frames;
+Generate images or video with AI unless the user explicitly asks for Nano Pro / `image-generator` scenes (as supported in `arabic-motion`); spend the user's money or credits; upload to YouTube or any host without the user asking and confirming; copy another creator's script, shots or frames;
 overwrite a user's project without asking; ship a frame you haven't looked at.

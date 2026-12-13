@@ -28,8 +28,132 @@ GOOD = {
     'am_onyx': 'US male, low', 'af_heart': 'US female, warm (best overall)', 'af_bella': 'US female, bright',
     'af_nicole': 'US female, soft and close', 'bm_george': 'UK male, documentary', 'bm_fable': 'UK male, storyteller',
     'bf_emma': 'UK female, calm',
+    'ar-EG-ShakirNeural': 'Egyptian Arabic male (edge-tts, free)',
+    'ar-EG-SalmaNeural': 'Egyptian Arabic female (edge-tts, free)',
+    'ar-SA-HamedNeural': 'Saudi Arabic male (edge-tts, free)',
+    'piper:ar_JO-kareem-medium': 'Arabic male (local offline Piper ONNX)',
+    'eg-chatterbox': 'Authentic Egyptian Arabic male (local GPU Chatterbox fine-tune)',
 }
 SR = 24000
+
+
+def _tighten_silences(x, bounds, max_sil=0.10, keep_sil=0.045):
+    """Shorten dead pauses longer than max_sil down to keep_sil (with smooth fade) and remap WordBoundary timings."""
+    pauses = [(a, b) for a, b in silences(x, thr=0.018, min_len=max_sil) if (b - a) > max_sil]
+    if not pauses:
+        return x, bounds
+    parts, shifts = [], []
+    cur = 0
+    removed = 0.0
+    half_k = int(keep_sil * 0.5 * SR)
+    for a, b in pauses:
+        ia, ib = int(a * SR), int(b * SR)
+        if ia <= cur:
+            continue
+        # keep speech up to ia + half_k, then cut to ib - half_k
+        e1 = min(ib, ia + half_k)
+        s2 = max(e1, ib - half_k)
+        if e1 > cur:
+            seg = x[cur:e1].copy()
+            fade = min(int(0.006 * SR), len(seg))
+            if fade > 1:
+                seg[-fade:] *= np.linspace(1.0, 0.0, fade)
+            parts.append(seg)
+        cut_s = (s2 - e1) / SR
+        if cut_s > 0:
+            shifts.append((e1 / SR, s2 / SR, removed))
+            removed += cut_s
+        cur = s2
+    if cur < len(x):
+        seg = x[cur:].copy()
+        fade = min(int(0.006 * SR), len(seg))
+        if fade > 1 and cur > 0:
+            seg[:fade] *= np.linspace(0.0, 1.0, fade)
+        parts.append(seg)
+    y = np.concatenate(parts) if parts else x
+
+    def _remap(t):
+        r = 0.0
+        for e1_t, s2_t, prev_r in shifts:
+            if t < e1_t:
+                return t - r
+            if t < s2_t:
+                return e1_t - prev_r
+            r = prev_r + (s2_t - e1_t)
+        return t - r
+
+    new_bounds = [(w, max(0.0, _remap(s)), max(0.0, _remap(e))) for w, s, e in bounds]
+    return y, new_bounds
+
+
+def _edge_tts_sentence(text, voice, speed, pitch='+0Hz', tighten=True):
+    import asyncio, subprocess, tempfile, time
+    import edge_tts
+
+    pct = int(round((float(speed) - 1.0) * 100))
+    rate = f'{pct:+d}%'
+
+    async def _run():
+        comm = edge_tts.Communicate(text, voice=voice, rate=rate, pitch=pitch, boundary='WordBoundary')
+        audio = bytearray()
+        bounds = []
+        async for chunk in comm.stream():
+            if chunk['type'] == 'audio':
+                audio.extend(chunk['data'])
+            elif chunk['type'] == 'WordBoundary':
+                bounds.append((chunk['text'], chunk['offset'] / 1e7, (chunk['offset'] + chunk['duration']) / 1e7))
+        return bytes(audio), bounds
+
+    mp3_bytes, bounds = b'', []
+    for attempt in range(5):
+        try:
+            mp3_bytes, bounds = asyncio.run(_run())
+            if mp3_bytes:
+                break
+        except Exception:
+            if attempt == 4:
+                raise
+            time.sleep(1.5 * (attempt + 1))
+    with tempfile.NamedTemporaryFile(suffix='.mp3', delete=False) as tf:
+        tf.write(mp3_bytes)
+        tmp_mp3 = tf.name
+    try:
+        raw = subprocess.run(
+            ['ffmpeg', '-v', 'error', '-i', tmp_mp3, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'],
+            capture_output=True, check=True,
+        ).stdout
+    finally:
+        Path(tmp_mp3).unlink(missing_ok=True)
+    x = np.frombuffer(raw, dtype=np.float32).astype(np.float64)
+    idx = np.where(np.abs(x) > 0.008)[0]
+    lead_cut = max(0, idx[0] - int(0.01 * SR)) / SR if len(idx) else 0.0
+    x = trim(x)
+    bounds = [(w, max(0.0, s - lead_cut), max(0.0, e - lead_cut)) for w, s, e in bounds]
+    if tighten:
+        x, bounds = _tighten_silences(x, bounds)
+    return x, bounds
+
+
+def _piper_sentence(text, model_name, speed):
+    from piper import PiperVoice
+    from piper.config import SynthesisConfig
+    from scipy import signal
+
+    pdir = HOME / 'piper'
+    model_path = pdir / f'{model_name}.onnx'
+    if not model_path.exists():
+        raise SystemExit(f'Piper model not found: {model_path}')
+    pv = PiperVoice.load(str(model_path))
+    syn = SynthesisConfig(length_scale=1.0 / max(0.5, float(speed)))
+    chunks = [c.audio_float_array for c in pv.synthesize(text, syn_config=syn)]
+    x = np.concatenate(chunks).astype(np.float64) if chunks else np.zeros(int(0.2 * SR))
+    if pv.config.sample_rate != SR:
+        x = signal.resample_poly(x, SR, pv.config.sample_rate)
+    return trim(x)
+
+
+def _split_words(text):
+    return [w for w in text.split() if re.sub(r'[^\w]+', '', w)]
 
 
 def ensure_models():
@@ -73,32 +197,79 @@ def main():
     if a.download: return
     if not a.project: ap.error('project folder missing')
     from kokoro_onnx import Kokoro
-    P = Path(a.project); S = json.loads((P / 'script.json').read_text())
+    P = Path(a.project); S = json.loads((P / 'script.json').read_text(encoding='utf-8'))
     voice = a.voice or S.get('voice', 'am_michael'); speed = a.speed or S.get('speed', 1.0)
-    k = Kokoro(str(KDIR / 'kokoro-v1.0.onnx'), str(KDIR / 'voices-v1.0.bin'))
+    if voice == 'eg-chatterbox':
+        import subprocess
+        venv_eg = HOME / 'venv-eg' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
+        py_eg = str(venv_eg) if venv_eg.exists() else sys.executable
+        subprocess.run([py_eg, str(Path(__file__).with_name('egyptian_tts.py')), str(P)], check=True)
+        return
+    pitch = S.get('pitch', '+0Hz'); tighten = S.get('tighten_silences', True)
+    is_edge = voice.endswith('Neural')
+    is_piper = voice.startswith('piper:')
+    k = None if (is_edge or is_piper) else Kokoro(str(KDIR / 'kokoro-v1.0.onnx'), str(KDIR / 'voices-v1.0.bin'))
     lang = 'en-gb' if voice.startswith('b') else 'en-us'
-    say = lambda text: trim(np.asarray(k.create(text, voice=voice, speed=speed, lang=lang)[0], dtype=np.float64))
-    # group the lines into whole sentences (a line ending in . ? ! closes one; "break": true forces a close)
+    say = lambda text: (
+        _piper_sentence(text, voice.split(':', 1)[1], speed) if is_piper
+        else trim(np.asarray(k.create(text, voice=voice, speed=speed, lang=lang)[0], dtype=np.float64))
+    )
+    # group the lines into whole sentences (a line ending in . ? ! ؟ closes one; "break": true forces a close)
     groups, cur = [], []
     for i, ln in enumerate(S['lines']):
         cur.append(i)
-        if re.search(r'[.?!]["\')]*$', ln['text'].strip()) or ln.get('break') or i == len(S['lines']) - 1: groups.append(cur); cur = []
-    out = [np.zeros(int(S.get('lead', 0.4) * SR))]; t = len(out[0]) / SR; lines = [None] * len(S['lines'])
+        if re.search(r'[.?!؟]["\')]*$', ln['text'].strip()) or ln.get('break') or i == len(S['lines']) - 1: groups.append(cur); cur = []
+    out = [np.zeros(int(S.get('lead', 0.4) * SR))]; t = len(out[0]) / SR; lines = [None] * len(S['lines']); edge_words = []
     for g in groups:
-        x = say(' '.join(S['lines'][i]['text'] for i in g))
-        cuts = [0.0]
-        if len(g) > 1:                                    # find each cut inside the sentence
-            lens = np.array([len(say(S['lines'][i]['text'])) for i in g], dtype=float)
-            pauses = silences(x)
-            for c in np.cumsum(lens)[:-1] / lens.sum() * len(x) / SR:
-                near = [p for p in pauses if abs((p[0] + p[1]) / 2 - c) < 0.4]
-                if near: p = min(near, key=lambda p: abs((p[0] + p[1]) / 2 - c)); cuts.append((p[0], p[1]))
-                else: cuts.append((c, c))
-        n = len(x) / SR
-        for j, i in enumerate(g):
-            a = 0.0 if j == 0 else cuts[j][1]; b = n if j == len(g) - 1 else cuts[j + 1][0]
-            lines[i] = {'i': i, 'text': S['lines'][i]['text'], 'start': round(t + a, 3), 'end': round(t + b, 3)}
-            print(f'{i:2d} {lines[i]["start"]:6.2f}-{lines[i]["end"]:6.2f}  {S["lines"][i]["text"]}', flush=True)
+        full_txt = ' '.join(S['lines'][i]['text'] for i in g)
+        if is_edge:
+            x, bounds = _edge_tts_sentence(full_txt, voice, speed, pitch=pitch, tighten=tighten)
+            n = len(x) / SR
+            line_toks = [_split_words(S['lines'][i]['text']) for i in g]
+            tot_toks = sum(len(ws) for ws in line_toks) or 1
+            cuts = [0.0]
+            if len(g) > 1:
+                acc = 0
+                for j in range(len(g) - 1):
+                    acc += len(line_toks[j])
+                    b_idx = min(len(bounds) - 1, round(acc * len(bounds) / tot_toks)) if bounds else -1
+                    if 0 < b_idx < len(bounds):
+                        prev_e = bounds[b_idx - 1][2]; next_s = bounds[b_idx][1]
+                        cuts.append((min(prev_e, next_s), max(prev_e, next_s)))
+                    else:
+                        c = n * acc / tot_toks; cuts.append((c, c))
+            w_cursor = 0
+            for j, i in enumerate(g):
+                a_t = 0.0 if j == 0 else cuts[j][1]; b_t = n if j == len(g) - 1 else cuts[j + 1][0]
+                if b_t < a_t: b_t = a_t
+                lines[i] = {'i': i, 'text': S['lines'][i]['text'], 'start': round(t + a_t, 3), 'end': round(t + b_t, 3)}
+                ws = line_toks[j]
+                if bounds and len(bounds) == tot_toks:
+                    for tok in ws:
+                        _, ws_s, ws_e = bounds[w_cursor]; w_cursor += 1
+                        edge_words.append({'w': tok, 'line': i, 's': round(t + max(a_t, ws_s), 3), 'e': round(t + min(b_t, max(ws_s + 0.04, ws_e)), 3)})
+                else:
+                    # proportional fallback inside exact line window
+                    lens = [max(1, len(re.sub(r'[^\w]+', '', w))) + 2 for w in ws]; lsum = sum(lens) or 1; c_t = t + a_t
+                    for tok, ln_w in zip(ws, lens):
+                        d_t = max(0.04, (b_t - a_t) * ln_w / lsum)
+                        edge_words.append({'w': tok, 'line': i, 's': round(c_t, 3), 'e': round(c_t + d_t * 0.92, 3)}); c_t += d_t
+                print(f'{i:2d} {lines[i]["start"]:6.2f}-{lines[i]["end"]:6.2f}  {S["lines"][i]["text"]}', flush=True)
+        else:
+            x = say(full_txt)
+            cuts = [0.0]
+            if len(g) > 1:                                    # find each cut inside the sentence
+                lens = np.array([len(say(S['lines'][i]['text'])) for i in g], dtype=float)
+                pauses = silences(x)
+                for c in np.cumsum(lens)[:-1] / lens.sum() * len(x) / SR:
+                    near = [p for p in pauses if abs((p[0] + p[1]) / 2 - c) < 0.4]
+                    if near: p = min(near, key=lambda p: abs((p[0] + p[1]) / 2 - c)); cuts.append((p[0], p[1]))
+                    else: cuts.append((c, c))
+            n = len(x) / SR
+            for j, i in enumerate(g):
+                a = 0.0 if j == 0 else cuts[j][1]; b = n if j == len(g) - 1 else cuts[j + 1][0]
+                lines[i] = {'i': i, 'text': S['lines'][i]['text'], 'start': round(t + a, 3), 'end': round(t + b, 3)}
+                print(f'{i:2d} {lines[i]["start"]:6.2f}-{lines[i]["end"]:6.2f}  {S["lines"][i]["text"]}', flush=True)
         gap = np.zeros(int(float(S['lines'][g[-1]].get('gap', S.get('gap', 0.3))) * SR))
         out += [x, gap]; t += (len(x) + len(gap)) / SR
     outro = np.zeros(int(float(S.get('outro', 0.9)) * SR)); out.append(outro)
@@ -106,7 +277,10 @@ def main():
     (P / 'data').mkdir(exist_ok=True)
     wavfile.write(P / 'data/narration.wav', SR, (y * 32767).astype(np.int16))
     dur = len(y) / SR
-    (P / 'data/lines.json').write_text(json.dumps({'duration': round(dur, 3), 'voice': voice, 'speed': speed, 'lines': lines}, indent=1))
+    (P / 'data/lines.json').write_text(json.dumps({'duration': round(dur, 3), 'voice': voice, 'speed': speed, 'lines': lines}, indent=1, ensure_ascii=False), encoding='utf-8')
+    if is_edge and edge_words:
+        (P / 'data/words.json').write_text(json.dumps(edge_words, indent=1, ensure_ascii=False), encoding='utf-8')
+        (P / 'data/words.txt').write_text('\n'.join(f"{w['s']:7.2f} {w['e']:7.2f}  L{w['line']:<2d} {w['w']}" for w in edge_words), encoding='utf-8')
     print(f'data/narration.wav ({dur:.2f} s, {voice} x{speed}) + data/lines.json. Next: words.py')
 
 
