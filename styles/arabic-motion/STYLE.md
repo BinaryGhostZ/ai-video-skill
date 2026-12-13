@@ -1,5 +1,7 @@
 # Arabic Motion Pro: Egyptian & Arabic Reels/Shorts, 9:16
 
+**Hero:** required (the channel Hero in every scene with a person; anatomy drawn on him)
+
 Modern hybrid 2D animation for Arabic/Egyptian Reels, TikTok, and YouTube Shorts. Supports **both** pure code motion graphics AND AI-generated illustrations (e.g. Nano Pro `assets/scene*.jpg` in 9:16 full-bleed or 4:3 framed stage) with Ken Burns motion, kinetic RTL Arabic captions, authentic Egyptian Chatterbox voice, and dynamic scene-reactive music.
 - **Strict Character Lock:** When using the channel's Hero, pass [`assets/fekra_hero_ref.jpg`](../../assets/fekra_hero_ref.jpg) (`assets/character.json` 2D style) to EVERY scene prompt—keep consistent 2D linework/clothing across all shots, show anatomy overlays on the Hero rather than strangers, and never introduce secondary characters unless scripted.
 
@@ -20,7 +22,7 @@ Modern hybrid 2D animation for Arabic/Egyptian Reels, TikTok, and YouTube Shorts
 - **Stage (`y = 246..1266` or full 9:16):** use `K.drawStage(assets[k], { mode: 'full' | 'card', zoom, panX, panY, shakeX, shakeY })` for Nano Pro illustrations, layered with `K.pill`, `K.meterBar`, `K.countRing`, `K.glowBox`, `K.redX`, `K.ctaBadges`, `K.sparkleStars`, `K.shockLines`, `bigText`. Keep subtle continuous life motion (`panY: Math.sin(t * 2.2) * 5`) on multi-second holds, and trigger countdown rings `-0.08s` before `Wd('خمسة', ...)` through `Wd('واحد', ...)` so all 5 numbers pop cleanly.
 - **Visual Harmony & Variable Backgrounds:** Top labels must NOT duplicate simultaneous bottom captions verbatim; use soft balanced outlines (`lineWidth: 13` + drop shadow in `captions.js`), respect top/bottom Safe Zones, and vary background lighting/mood per script (`assets/manifest.json` `bg_mood`) rather than reusing one fixed room everywhere.
 - **Kinetic RTL Captions (`y = 1445`):** `captions.js` handles Arabic RTL word order, `Segoe UI` Bold (`letterSpacing: 0px`), and active spoken word bounce + yellow `*keyword` highlight directly beneath the stage with no dead gap.
-- **Image registration:** put `"assets": { "1": "assets/scene1.jpg", ... }` in `script.json` so `main.js` preloads every image before capture.
+- **Image registration:** `storyboard.py <proj> assets` writes `"assets": { "s01": "assets/s01.jpg", ... }` into `script.json` (so `main.js` preloads every image) plus `data/shotlist.json` (when each picture starts, its camera move). Generate 9:16 images only and draw them `mode: 'full'`; `'card'` is for a real screenshot or chart, never for a scene (a 4:3 scene leaves the lower half of the screen empty). No text inside images: the countdown, labels and CTA are drawn in code.
 
 ## 3. Dynamic Audio (`tools/mix.py`)
 - `"music": "dynamic"` + `"beatDrop": <seconds>`: warm Lo-Fi pad before `beatDrop`, energetic kick + octave arp after `beatDrop`.

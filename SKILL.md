@@ -9,7 +9,11 @@ description: Make narrated faceless YouTube Shorts / TikToks / Reels locally on 
 
 You make a finished vertical short from a topic: script, voice, word-synced captions, animated 2D/3D shots, sound and
 music, rendered to MP4. Supports both pure procedural code (`$0`) AND locked Brand Hero AI visuals (`image-generator` / Nano Pro + `assets/character.json` + GPU `Depth Anything V2` + `LivePortrait`).
-**Character Rule (Top Priority):** In ALL Hero videos, read [`assets/character.json`](assets/character.json) first — keep ONE consistent Hero style (2D `fekra_hero_ref.jpg` OR 3D Pixar `fekra_hero_3d_ref.jpg`) end-to-end, attach anatomical overlays directly onto the Hero, and NEVER insert detached blank mannequin/skull faces or unscripted characters.
+**Channel first:** [`assets/channel.json`](assets/channel.json) holds the channel's defaults (Fekra: `deep-dive` with the
+3D Hero, `eg-chatterbox`, 30-40 s, storyboard-first images) and publish defaults; use them unless the user asks otherwise.
+**Hero videos** (a style whose STYLE.md says `Hero: required`): read [`assets/character.json`](assets/character.json)
+first and keep ONE Hero look end-to-end (the channel's `look`; Fekra = 3D `fekra_hero_3d_ref.jpg`), anatomy shown on
+the Hero, never detached mannequin/skull faces or unscripted characters. Styles marked `Hero: none` use their own cast.
 `SKILL` = the folder this file is in. Projects live in `~/faceless-shorts/<short-name>/`.
 
 | style | what it makes | length · aspect |
@@ -31,13 +35,15 @@ Each style = `styles/<style>/style-sheet.png` (the look in one image, drawn by t
 
 ## 0. First use on a computer
 `bash SKILL/scripts/setup.sh` until it prints **All set** (checks Node 22+, ffmpeg, Chrome; builds `~/.faceless-shorts/venv`;
-downloads the Kokoro voice ~340 MB and Whisper small.en ~0.5 GB). Install anything missing the free, official way, and ask
+downloads the Kokoro voice ~340 MB and Whisper small.en + small). Egyptian voice, depth, LivePortrait and upscaling need an
+NVIDIA card: `bash SKILL/scripts/setup.sh --gpu` builds `venv-eg` / `venv-vt` (CUDA 12.8 PyTorch, RTX 50xx ok) and
+fetches LivePortrait (~10 GB). Install anything missing the free, official way, and ask
 before anything that needs a password. Then `bash SKILL/scripts/selftest.sh` must print **SELFTEST PASSED**: open the
 contact sheet and clip it names and look at them.
 
 ## 1. Intake (ONE message, defaults filled in)
-Ask only what's unknown, all at once: topic (or "you pick 3 ideas"), a link to a short whose format they like (optional),
-length (default ~30 s), voice (`SKILL/scripts/py SKILL/scripts/voice.py --list`; default `am_michael`), voiceover mode:
+If any videos have been analysed (`analytics.py --report`), glance at it first. Ask only what's unknown, all at once: topic (or "you pick 3 ideas"), a link to a short whose format they like (optional),
+length (default from `assets/channel.json`, else ~30 s), voice (`SKILL/scripts/py SKILL/scripts/voice.py --list`; default from channel.json, else `am_michael`), voiceover mode:
 **AI voice** (default) · **their own recording** (they record after seeing the script; `words.py --audio`) ·
 **captions-only** (no voice yet; `estimate.py`), music (built-in bed · none · their own royalty-free file), end line / handle.
 "Just go" = the defaults.
@@ -56,13 +62,40 @@ Write numbers as they're said ("seven"). Read it out loud in your head: if it so
 Original writing only: take a format you like, never another creator's script or shots. Every fact is checked against a
 reliable source (list them in `script.json` "sources"). Health topics: accurate, no gore, no scary misinformation.
 
+**The first 2 seconds decide the video.** Line 0 is the hook (a question or claim under ~2 s) and shot 1 is the
+strongest picture: no logo, title card or slow fade before it. The last line hands back to the first so the loop
+replays. Aim for 30-40 s: shorter scripts hold a larger share of viewers.
+
+**AI-image videos (Hero scenes): storyboard BEFORE any image** (`scripts/storyboard.py`, format at the top of the
+file, example in `assets/storyboard.example.json`). Each shot is written FOR the words under it: a "hand gets burned"
+line shows a hand, not a brain. Rules the tool enforces or prints:
+- a new picture every 2-3.5 s (hard limit 5 s): a long line gets a second shot on a word (`"word"`), or a `crop`
+  (a close-up cut from an earlier image, no extra generation);
+- 2-4 acts (e.g. hook / explain / fix), ONE light per act, and few act changes: images are colour-matched to the
+  first image of their act, so cuts inside an act feel like one place;
+- ONE look for the whole channel (Fekra: `"style": "3d"`); vertical 9:16 only; never text inside an image (all text
+  is drawn in code, in the channel font);
+- every image gets the Hero reference (+ the character sheet) and, after the act's first image, that image as the
+  light/colour reference.
+In the plan, show the storyboard table (`storyboard.py <proj> check`: shot, time, hold, words under it, picture).
+
 ## 3. Build
 1. `bash SKILL/scripts/new_video.sh <style> <short-name>` copies the example into `~/faceless-shorts/<short-name>/`.
 2. Write `script.json` (lines + caps + gaps; see STYLE.md).
 3. Timing: `SKILL/scripts/py SKILL/scripts/voice.py <proj>` then `SKILL/scripts/py SKILL/scripts/words.py <proj>`
    (own recording: `words.py <proj> --audio their.m4a`; captions-only: `estimate.py <proj>`).
+   AI-image videos, then (PY = `~/.faceless-shorts/venv-eg/Scripts/python.exe`, `bin/python` on Linux/macOS):
+   a. `scripts/py scripts/storyboard.py <proj> check` (real timings now) → fix until `[OK]`;
+   b. `storyboard.py <proj> prompts` → generate the images IN ORDER from `assets/prompts.md` with the listed
+      references, save each to `assets/raw/<id>.png` (a character sheet first, if the file asks for one);
+   c. `$PY scripts/upscale.py <proj>` (GPU Real-ESRGAN: small images and crop parents become sharp);
+   d. `storyboard.py <proj> assets` → `assets/<id>.jpg` (1080x1920, colour-matched per act), `data/shotlist.json`,
+      `review/keyframes.jpg`. LOOK at the sheet with the user: same Hero everywhere, same light along each row.
+      Regenerate any outlier (same prompt + references) before LivePortrait/depth; keep its prompt in prompts.json.
 4. Rewrite `src/shots.js`: one shot per line (or two for long lines), each placed with `cut(i)` and its key moments on
    words with `Wd('word', line)`. Reuse the kit (`src/core/kit.js`); add new components there, in the style's look.
+   AI-image videos: one `add()` per `data/shotlist.json` entry (`at`, asset key = shot id, camera `move`), so the
+   picture changes exactly where the storyboard says.
 5. In the project: `node tools/capture.mjs check` (must say CHECK OK) → `node tools/capture.mjs cues` →
    `SKILL/scripts/py tools/mix.py .` → QA (section 4) → `node tools/capture.mjs video renders/<name>.mp4`.
    Iterating on one shot: `node tools/capture.mjs frames review/f "4.2,4.6"` and look.
@@ -77,7 +110,12 @@ frames full size. For every frame ask:
 - **Is anything colliding?** Moving things never cross labels, pills, the caption zone (y 1250-1550) or each other by accident.
 - **Captions:** 1-3 words, exactly one yellow word, spelled right, on the word being said, readable on a phone.
 - **Style sheet:** only the palette, flat shapes, x-ray views in cyan, danger in red.
-- **Sound:** voice clear over the music; effects soft (no harsh ticks or beeps).
+- **Sound:** voice clear over the music; effects soft (no harsh ticks or beeps). The final encode normalizes to -14 LUFS
+  (two-pass loudnorm in `capture.mjs`; `LUFS=-16` or `LUFS=off` to change), so every video plays equally loud.
+- **Text:** Arabic text uses the bundled Cairo font (`fonts/cairo-*.woff2`, OFL) on every machine, not a system font.
+- **Facts:** `qc_video.py` fails unless `script.json` "sources" has at least one link or DOI and no placeholder.
+- **Pacing:** `scripts/py scripts/qc_video.py <proj> renders/<name>.mp4` measures how long each picture really stays
+  (hard cuts in the MP4): fails above 5 s, warns above 3.5 s; also fails on landscape source images.
 Fix, re-render the sheet, re-check. Tell the user what you caught and fixed.
 
 ## 5. Deliver
@@ -87,6 +125,13 @@ and re-render only what changed.
 
 ## 5b. Publish to YouTube (optional, only when the user asks to upload)
 Works with whatever integration is active in your environment (Zapier MCP / YouTube CLI / YouTube Data API). Always confirm **title**, **visibility** (`private` / `unlisted` / `public`), and **category** with the user before uploading. If using a cloud action that requires a public URL (e.g. Zapier), host temporarily (`litterbox.catbox.moe` 1 h expiry or `uguu.se`), verify `curl -sSI <url>` returns 200/206 video content-type, warn the user it's a temporary public link, and return `https://www.youtube.com/watch?v=<id>`. Vertical videos ≤ 60 s become YouTube Shorts automatically.
+
+## 5c. Learn from what viewers did (after a video has been up 2-3 days)
+`scripts/py scripts/analytics.py <proj> --video <youtube id>` (ids: `--list`; one-time Google setup at the top of the
+file) maps YouTube's retention curve onto the video's shots: share of viewers still there at 3 s (the hook score),
+average % watched, and the shots where people left fastest → `renders/analytics.md`. Before planning a new video, run
+`analytics.py --report` (every analysed video, best first) and use it: copy the hook shapes that held, and don't
+repeat the kind of shot or line that lost people. Read-only access; never upload or change anything from here.
 
 ## Adding a new style (when the user asks)
 Make `styles/<new-style>/` with `style-sheet.png`, `STYLE.md` (same sections as Inside Out: look rules, palette, format,
@@ -103,7 +148,7 @@ background, and QA with `sheet review/all.jpg 1 10` first). Their STYLE.md files
 
 ## AI Video Studio Architecture (6 Hard Rules + 7 Agents)
 ### Hard Rules (Always Enforced)
-1. **Brand Hero Identity Lock (`assets/character.json`):** Lock ONE consistent Hero style (2D `fekra_hero_ref.jpg` OR 3D Pixar `fekra_hero_3d_ref.jpg`) end-to-end; connect anatomical/scientific overlays directly onto the Hero and reserve detached macro visuals for brief explanatory beats (`<3.5 s`).
+1. **Brand Hero Identity Lock (`assets/character.json`, Hero videos only):** Lock ONE consistent Hero style (the channel's `look` in `assets/channel.json`; Fekra = 3D `fekra_hero_3d_ref.jpg`) end-to-end; connect anatomical/scientific overlays directly onto the Hero and reserve detached macro visuals for brief explanatory beats (`<3.5 s`).
 2. **Script-Only Secondary Characters:** Never inject unscripted background people/strangers; secondary characters appear ONLY when named explicitly in `script.lines`.
 3. **Single Primary Voice + Local Assets:** Keep `"voice": "eg-chatterbox"` (or explicit `"clone:<name>"` / `"voicetut:Tareq"`) and fixed local libraries (`~/.faceless-shorts/sfx/`, `bg_library/`, `music`), saving newly approved assets once without random per-video web downloads.
 4. **Egyptian Pronunciation (`scripts/phonetics_ar.py` + `assets/pronunciation_lexicon.json`):** numbers are spoken in Egyptian automatically (`5 ثواني` → خمس ثواني, `70%` → سبعين في المية, `5-4-3-2-1` → countdown), `..`/`...` become commas (mid-line dots are sentence ENDS to Chatterbox), and the lexicon fixes known words. A wrong word is fixed ONCE with `pron_lab.py` and saved to the lexicon (see "Fixing a mispronounced word"), not by re-rolling seeds or hand-writing `tts` for every line.
@@ -120,7 +165,7 @@ background, and QA with `sheet review/all.jpg 1 10` first). Their STYLE.md files
 - **Publishing Agent:** Export 3 viral title hooks, caption/hashtags, reviewed script, sources, and playlist in `renders/publish.md` (no upload without explicit user approval).
 
 ## Arabic & Egyptian Reels (`arabic-motion` + All 7 Styles RTL) & GPU Tools
-- **Brand Hero Character Identity Lock (`assets/character.json` — Mandatory across ALL 2D & 3D Videos):** Never substitute generic clay mannequins (`Human`), stickmen, or detached blank skeletons/heads for protagonist scenes. Always lock to [`assets/character.json`](assets/character.json) + [`assets/fekra_hero_ref.jpg`](assets/fekra_hero_ref.jpg) (`#188688` teal hoodie, tousled dark wavy hair, freckles, navy joggers, teal-accent white sneakers) as the reference across `image-generator` / Nano Pro prompts. For brain/heart/nerve anatomy in 2D or 3D, prefer **Anatomical Overlays fused onto the Hero** (showing translucent glowing brain/ribcage INSIDE the Hero's silhouette); detached anatomical closeups are allowed ONLY for brief macro zooms (`<3.5 s`). Secondary characters appear ONLY if explicitly named in `script.lines`.
+- **Brand Hero Character Identity Lock (`assets/character.json` — every `Hero: required` style):** Never substitute generic clay mannequins (`Human`), stickmen, or detached blank skeletons/heads for protagonist scenes. Always lock to [`assets/character.json`](assets/character.json) + the reference image for the channel's look (Fekra 3D: [`assets/fekra_hero_3d_ref.jpg`](assets/fekra_hero_3d_ref.jpg)) (`#188688` teal hoodie, tousled dark wavy hair, freckles, navy joggers, teal-accent white sneakers) as the reference across `image-generator` / Nano Pro prompts. For brain/heart/nerve anatomy in 2D or 3D, prefer **Anatomical Overlays fused onto the Hero** (showing translucent glowing brain/ribcage INSIDE the Hero's silhouette); detached anatomical closeups are allowed ONLY for brief macro zooms (`<3.5 s`). Secondary characters appear ONLY if explicitly named in `script.lines`.
 - **Scene Classification & Asset Memory:** Every planned shot uses one tag: `[Hero]`, `[Hero+Anatomy Overlay]`, `[Anatomy/Neural Macro]`, `[Environment]`, `[Infographic]`, or `[Transition]`. Run `scripts/py scripts/asset_manifest.py <project>` to record each generated asset (`source_prompt`, `character_ref`, `scene_type`, `_fg`/`_bg`/`_depth`/`_lp`, `sha256`) in `assets/manifest.json` so scenes can be targeted/edited without regenerating everything.
 - **Cinema 3D & LivePortrait Pipeline (RTX 5060 Ti Sequential VRAM):** Run heavy GPU models one stage at a time (`layer_split.py` -> `live_portrait.py` -> `depth_map.py` -> `voice.py` -> `capture.mjs` NVENC). Note: `styles/deep-dive/example/src/core/depth3d.js` uses GPU Depth-Anything-V2 displacement + Fresnel Rim/Key normals + Three.js `TubeGeometry` neural axons (not auto `.glb` mesh reconstruction).
 - **Voice & Phonetics (Authentic Egyptian Default):** Always use `"voice": "eg-chatterbox"` (`AliAbdallah/egyptian-arabic-tts-chatterbox`) with `"speed": 1.0`, `"temperature": 0.45–0.55`, and `"keep_silence": 0.11` (optional secondary engine `voicetut:Tareq` / `voicetut:Karim` also supported). Never exceed `speed: 1.05`. Override per-line `"exaggeration"` (`0.48` calm vs `0.68–0.75` hook/countdown), `"seed"`, or `"tts"` (speech spelling distinct from caption `"text"`). `phonetics_ar.py` normalizes numbers, pause marks and lexicon words before synthesis (only the sentence's FIRST line's exaggeration/seed/temperature apply to the whole sentence); for crisp `ق` in channel calls-to-action use `"قناتنا"` or `"صفحة"` (since isolated `"قناة"` drops initial `ق` in dialect Chatterbox).
@@ -136,5 +181,5 @@ background, and QA with `sheet review/all.jpg 1 10` first). Their STYLE.md files
 - **Real Foley:** put `.wav/.mp3` effects in `~/.faceless-shorts/sfx/<type>.wav` (arabic-motion and deep-dive `mix.py` load them).
 
 ## Never
-Swap the locked Hero with blank mannequins/strangers or invent unscripted secondary characters; mix 2D flat drawings with 3D Pixar renders inside the same video; spend the user's money or credits; upload to YouTube or any host without the user asking and confirming; copy another creator's script, shots or frames;
+In a Hero video, swap the locked Hero with blank mannequins/strangers or invent unscripted secondary characters; mix 2D flat drawings with 3D Pixar renders inside the same video or across one channel; generate images before the storyboard passes, put text inside a generated image, or use a landscape image in a 9:16 video; spend the user's money or credits; upload to YouTube or any host without the user asking and confirming; copy another creator's script, shots or frames;
 overwrite a user's project without asking; ship a frame or audio line you haven't checked via QA.

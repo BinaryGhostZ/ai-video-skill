@@ -43,7 +43,7 @@ export const captionList = () => caps.map((c) => ({ ...c, words: [{ txt: c.text 
 export function captionText(text, x = 540, y = CAP.y, sc = 1) {
   const rtl = /[\u0600-\u06FF]/.test(String(text));
   const size = CAP.size;
-  ctx.save(); ctx.font = rtl ? `700 ${size}px "Segoe UI", Tahoma, Arial, sans-serif` : `900 ${size}px Inter`;
+  ctx.save(); ctx.font = rtl ? `700 ${size}px Cairo, "Segoe UI", Tahoma, Arial, sans-serif` : `900 ${size}px Inter`;
   ctx.direction = rtl ? 'rtl' : 'ltr'; ctx.letterSpacing = '0px';
   const fit = Math.min(1, CAP.maxW / ctx.measureText(text).width);
   ctx.translate(x, y); ctx.scale(sc * fit, sc * fit); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';

@@ -1,0 +1,20 @@
+{
+  "name": "فكرة",
+  "handle": "@خد-فكرة-لبكرة",
+  "about": "Short animated videos on psychology, productivity and book ideas, in Egyptian Arabic, with practical steps",
+  "defaults": {
+    "style": "deep-dive",
+    "look": "3d",
+    "hero": "assets/character.json",
+    "voice": "eg-chatterbox",
+    "speed": 1.0,
+    "length_s": [30, 40],
+    "music": "mystery_to_calm",
+    "images": "storyboard-first (scripts/storyboard.py), 9:16, no text inside images"
+  },
+  "publish": {
+    "hashtags_base": ["#فكرة", "#علم_النفس", "#تطوير_الذات"],
+    "cta_line": "احفظ الفيديو وتابع قناتنا فكرة",
+    "playlists": ["علم النفس ببساطة", "إنتاجية وعادات", "فكرة من كتاب"]
+  }
+}

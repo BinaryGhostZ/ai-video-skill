@@ -68,7 +68,7 @@ export function pill(text, x, y, size, bg = C.ink, fg = C.white, sc = 1) {
   if (sc <= 0) return;
   const rtl = /[\u0600-\u06FF]/.test(String(text));
   ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
-  ctx.font = `${rtl ? 700 : 900} ${size}px ${rtl ? '"Segoe UI", Tahoma, Arial, sans-serif' : 'Inter'}`;
+  ctx.font = `${rtl ? 700 : 900} ${size}px ${rtl ? 'Cairo, "Segoe UI", Tahoma, Arial, sans-serif' : 'Inter'}`;
   ctx.letterSpacing = rtl ? '0px' : '2px'; ctx.direction = rtl ? 'rtl' : 'ltr';
   const w = ctx.measureText(text).width + size * 1.1, h = size * 1.6;
   rr(-w / 2, -h / 2, w, h, h / 2); ctx.fillStyle = bg; ctx.fill();
@@ -431,7 +431,7 @@ export function physicsScale(x, y, s = 1, tilt = -0.28, leftTxt = 'الخيال'
     rr(-78, 110, 156, 26, 12); ctx.fillStyle = C.yellow; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = C.ink; ctx.stroke();
     if (heavy) { for (const [cx, cy, cr] of [[-26, 76, 28], [22, 78, 26], [0, 56, 32]]) circle(cx, cy, cr, C.cyan); }
     else { ctx.font = '900 42px Inter'; ctx.fillStyle = C.red; ctx.textAlign = 'center'; ctx.fillText('0%', 0, 88); }
-    ctx.font = '700 40px "Segoe UI", Tahoma, Arial, sans-serif'; ctx.direction = 'rtl'; ctx.fillStyle = C.ink; ctx.textAlign = 'center';
+    ctx.font = '700 40px Cairo, "Segoe UI", Tahoma, Arial, sans-serif'; ctx.direction = 'rtl'; ctx.fillStyle = C.ink; ctx.textAlign = 'center';
     ctx.fillText(txt, 0, 176); ctx.direction = 'ltr'; ctx.restore();
   }
   circle(0, 0, 20, C.yellow); ctx.lineWidth = 5; ctx.strokeStyle = C.ink; ctx.stroke();
@@ -462,7 +462,7 @@ export function meterBar(x, y, w, h, pct, label = 'دوبامين', fillCol = C.
   rr(-w / 2, -h / 2, w, h, h / 2); ctx.fillStyle = C.white; ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = C.ink; ctx.stroke();
   const fw = Math.max(h - 14, (w - 14) * clamp(pct));
   rr(-w / 2 + 7, -h / 2 + 7, fw, h - 14, (h - 14) / 2); ctx.fillStyle = fillCol; ctx.fill();
-  ctx.font = '700 36px "Segoe UI", Tahoma, Arial, sans-serif'; ctx.direction = 'rtl'; ctx.fillStyle = C.ink;
+  ctx.font = '700 36px Cairo, "Segoe UI", Tahoma, Arial, sans-serif'; ctx.direction = 'rtl'; ctx.fillStyle = C.ink;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(`${label} ${Math.round(clamp(pct) * 100)}%`, 0, 2);
   ctx.direction = 'ltr'; ctx.restore();
@@ -489,12 +489,12 @@ export function ctaBadges(x, y, s = 1, p = 1) {
   rr(-410, -85, 365, 165, 28); ctx.fillStyle = C.shirt; ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = C.ink; ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-365, -45); ctx.lineTo(-315, -45); ctx.lineTo(-315, 38); ctx.lineTo(-340, 16); ctx.lineTo(-365, 38); ctx.closePath();
   ctx.fillStyle = C.yellow; ctx.fill(); ctx.lineWidth = 5; ctx.stroke();
-  ctx.font = '700 36px "Segoe UI", Tahoma, Arial, sans-serif'; ctx.direction = 'rtl'; ctx.fillStyle = C.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = '700 36px Cairo, "Segoe UI", Tahoma, Arial, sans-serif'; ctx.direction = 'rtl'; ctx.fillStyle = C.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('احفظ الفيديو', -182, -2);
   rr(45, -85, 340, 165, 28); ctx.fillStyle = C.yellow; ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = C.ink; ctx.stroke();
   circle(320, -2, 32, C.shirt); ctx.lineWidth = 5; ctx.stroke();
   line([[306, -2], [334, -2]], C.white, 7); line([[320, -16], [320, 12]], C.white, 7);
-  ctx.font = '700 40px "Segoe UI", Tahoma, Arial, sans-serif';
+  ctx.font = '700 40px Cairo, "Segoe UI", Tahoma, Arial, sans-serif';
   ctx.fillStyle = C.ink; ctx.fillText('تابعنا', 175, -2);
   ctx.direction = 'ltr'; ctx.restore();
 }
@@ -530,7 +530,7 @@ export function lineChart(x, y, w, h, pts = [0.15, 0.28, 0.72, 0.96, 0.22], pct 
     circle(tx, ty, 13, C.yellow); ctx.lineWidth = 5; ctx.strokeStyle = C.ink; ctx.stroke();
   }
   if (label) {
-    ctx.font = '700 28px "Segoe UI", Tahoma, Arial, sans-serif'; ctx.direction = 'rtl'; ctx.fillStyle = C.ink;
+    ctx.font = '700 28px Cairo, "Segoe UI", Tahoma, Arial, sans-serif'; ctx.direction = 'rtl'; ctx.fillStyle = C.ink;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, 0, -h / 2 + Math.min(26, h * 0.2)); ctx.direction = 'ltr';
   }
   ctx.restore();
@@ -543,10 +543,10 @@ export function notifCard(x, y, w, title, body, p = 1, badge = '⏰', col = C.sh
   ctx.save(); ctx.translate(x, y); ctx.scale(p, p);
   rr(-w / 2, -h / 2, w, h, 26); ctx.fillStyle = C.white; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = C.ink; ctx.stroke();
   circle(-w / 2 + 64, 0, 38, col);
-  ctx.font = '700 38px "Segoe UI Emoji", "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(badge, -w / 2 + 64, 2);
+  ctx.font = '700 38px "Segoe UI Emoji", Cairo, "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(badge, -w / 2 + 64, 2);
   ctx.direction = 'rtl'; ctx.textAlign = 'right';
-  ctx.font = '700 34px "Segoe UI", Tahoma, Arial, sans-serif'; ctx.fillStyle = C.ink; ctx.fillText(title, w / 2 - 28, -22, w - 135);
-  ctx.font = '600 28px "Segoe UI", Tahoma, Arial, sans-serif'; ctx.fillStyle = '#4B5563'; ctx.fillText(body, w / 2 - 28, 22, w - 135);
+  ctx.font = '700 34px Cairo, "Segoe UI", Tahoma, Arial, sans-serif'; ctx.fillStyle = C.ink; ctx.fillText(title, w / 2 - 28, -22, w - 135);
+  ctx.font = '600 28px Cairo, "Segoe UI", Tahoma, Arial, sans-serif'; ctx.fillStyle = '#4B5563'; ctx.fillText(body, w / 2 - 28, 22, w - 135);
   ctx.direction = 'ltr'; ctx.restore();
 }
 
@@ -554,7 +554,7 @@ export function notifCard(x, y, w, title, body, p = 1, badge = '⏰', col = C.sh
 export function counterNum(x, y, target, suffix = '%', size = 120, col = C.yellow, p = 1) {
   const txt = `${Math.round(target * clamp(p))}${suffix}`;
   ctx.save(); ctx.translate(x, y);
-  ctx.font = `900 ${size}px Inter, "Segoe UI", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.font = `900 ${size}px Inter, Cairo, "Segoe UI", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   ctx.lineWidth = 24; ctx.strokeStyle = C.ink; ctx.strokeText(txt, 0, 6); ctx.strokeText(txt, 0, 0);
   ctx.fillStyle = col; ctx.fillText(txt, 0, 0);
   ctx.restore();

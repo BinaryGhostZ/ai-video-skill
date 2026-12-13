@@ -33,10 +33,10 @@ function drawBanner() {
   ctx.fillStyle = C.ink; ctx.fillRect(0, 0, W, 226);
   ctx.fillStyle = C.shirt; ctx.fillRect(0, 220, W, 6);
   ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.letterSpacing = '0px';
-  ctx.font = '700 60px "Segoe UI", Tahoma, Arial, sans-serif';
+  ctx.font = '700 60px Cairo, "Segoe UI", Tahoma, Arial, sans-serif';
   ctx.fillStyle = C.yellow; ctx.fillText(b[0] || '', W / 2, 74, W - 80);
   if (b[1]) {
-    ctx.font = '700 56px "Segoe UI", Tahoma, Arial, sans-serif';
+    ctx.font = '700 56px Cairo, "Segoe UI", Tahoma, Arial, sans-serif';
     ctx.fillStyle = C.white; ctx.fillText(b[1], W / 2, 154, W - 80);
   }
   ctx.direction = 'ltr';
@@ -65,7 +65,7 @@ function draw(t) {
 
 (async () => {
   try {
-    await document.fonts.load('900 100px Inter');
+    await document.fonts.load('900 100px Inter'); await document.fonts.load('700 100px Cairo', 'بب'); await document.fonts.load('900 100px Cairo', 'بب');
     const script = await (await fetch('script.json', { cache: 'no-store' })).json();
     if (script.assets) {
       await Promise.all(Object.entries(script.assets).map(async ([k, p]) => { OP.assets[k] = await loadAsset(p); }));

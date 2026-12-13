@@ -4,7 +4,8 @@ Checks before delivery:
   1) Shot timeline coverage & zero dead gaps (data/cues.json or script.json + data/lines.json)
   2) Non-blank rendered review sheet / frames (verifies variance > threshold; flags stuck black frames)
   3) Final MP4 stream metadata via ffprobe (1080x1920, duration > 5s, audio stream present, size < 35 MB)
-  4) Exports renders/publish.md with 3 Shorts/Reels title options, caption + hashtags, clean voiceover script, and playlist suggestion.
+  4) Pacing: how long each picture really stays on screen (hard cuts in the MP4); source images vertical and sharp
+  5) renders/publish.md from script.json "publish" (titles/hashtags/playlist written for THIS video)
 """
 import argparse
 import json
@@ -18,11 +19,11 @@ from PIL import Image
 def check_frames(project: Path) -> list[str]:
     errs = []
     # Prefer review sheet or key frames if present
-    sheets = sorted((project / 'review').glob('*.jpg')) if (project / 'review').exists() else []
+    sheets = [p for p in (project / 'review' / 'all.jpg', project / 'review' / 'keyframes.jpg') if p.exists()]
     if not sheets:
-        errs.append('No review/*.jpg found — run node tools/capture.mjs sheet first.')
+        errs.append('No review/all.jpg: run  node tools/capture.mjs sheet review/all.jpg 0.5 10  and look at it.')
         return errs
-    for img_p in sheets[:4]:
+    for img_p in sheets:
         arr = np.asarray(Image.open(img_p).convert('RGB'), dtype=np.float32)
         if arr.std() < 8.0 or arr.mean() < 3.0:
             errs.append(f'Blank/near-black review image detected: {img_p.name} (mean={arr.mean():.1f}, std={arr.std():.1f})')
@@ -64,46 +65,86 @@ def check_mp4(mp4_path: Path) -> tuple[list[str], dict]:
 
 
 def write_publish_pack(project: Path, script: dict, info: dict) -> Path:
+    """renders/publish.md from script.json "publish": {"titles": [3], "description": str, "hashtags": [...],
+    "playlist": str}. Anything missing is marked TODO: titles are written for THIS video, never from a template."""
+    pub_cfg = script.get('publish') or {}
+    chan_p = Path(__file__).resolve().parent.parent / 'assets' / 'channel.json'
+    chan = (json.loads(chan_p.read_text(encoding='utf-8')).get('publish') or {}) if chan_p.exists() else {}
     title = script.get('title', project.name)
     lines = [ln['text'].strip() for ln in script.get('lines', []) if ln.get('text')]
-    full_script = '\n'.join(lines)
-    sources = '\n'.join(f'- {s}' for s in script.get('sources', []))
-
-    pub = f"""# Publishing Pack — {title}
-
-## 3 Title Ideas (Shorts / Reels / TikTok)
-1. {title} 🧠🔥
-2. ليه عقلك بيحسسك بالألم الحقيقي؟ السر النفسي الصادم!
-3. ده اللي بيحصل جوه مخّك وجسمك في أول 5 ثواني صدمة!
-
-## Ready-to-Copy Description & Hashtags
-{title}
-
-{lines[0] if lines else ''}
-{lines[-1] if lines else ''}
-
-اكتبلنا في الكومنتات رأيك وتابع قناة **فكرة** للفيديو الجاي! 👇
-
-#فكرة #علم_النفس #تطوير_الذات #معلومات_نفسية #المخ #رييلز #يوتيوب_شورتس
-
-## Recommended Playlist
-- علم النفس وتفسير المشاعر (Deep-Dive 3D)
-
-## Render Specs Verified
-- Resolution: {info.get('resolution', '1080x1920')}
-- Duration: {info.get('duration_s', '?')} s
-- File Size: {info.get('size_mb', '?')} MB
-
-## Reviewed Narration Script
-{full_script}
-"""
-    if sources:
-        pub += f"\n## Scientific Sources\n{sources}\n"
-
+    titles = (pub_cfg.get('titles') or [title])[:3]
+    while len(titles) < 3:
+        titles.append('TODO: another title for this video (a different angle on the hook)')
+    tags = pub_cfg.get('hashtags') or (chan.get('hashtags_base') or []) + ['TODO: 3-4 hashtags for this topic']
+    desc = pub_cfg.get('description') or (lines[0] if lines else title)
+    md = [f'# Publishing Pack — {title}', '', '## Title options']
+    md += [f'{k}. {t}' for k, t in enumerate(titles, 1)]
+    md += ['', '## Description', desc, '', ' '.join(tags), '',
+           '## Playlist', pub_cfg.get('playlist') or ('TODO: one of ' + ' · '.join(chan.get('playlists', []))), '',
+           '## Render specs', f"- Resolution: {info.get('resolution', '?')}", f"- Duration: {info.get('duration_s', '?')} s",
+           f"- File size: {info.get('size_mb', '?')} MB", '', '## Narration', *lines]
+    if script.get('sources'):
+        md += ['', '## Sources', *[f'- {x}' for x in script['sources']]]
     out_p = project / 'renders' / 'publish.md'
     out_p.parent.mkdir(parents=True, exist_ok=True)
-    out_p.write_text(pub, encoding='utf-8')
+    out_p.write_text('\n'.join(md) + '\n', encoding='utf-8')
+    if not pub_cfg.get('titles') or not pub_cfg.get('hashtags'):
+        print('[WARN] publish.md has TODOs: add "publish": {"titles", "hashtags", "playlist"} to script.json')
     return out_p
+
+
+def cut_times(mp4: Path) -> list[float]:
+    """hard cuts in the rendered video (ffmpeg scene score), to measure how long each picture really stays"""
+    pr = subprocess.run(['ffmpeg', '-v', 'info', '-i', str(mp4), '-an', '-vf', "select='gt(scene,0.12)',showinfo",
+                         '-f', 'null', '-'], capture_output=True, text=True)
+    import re
+    return [float(m) for m in re.findall(r'pts_time:([0-9.]+)', pr.stderr)]
+
+
+def check_pacing(mp4: Path, dur: float, max_hold: float = 5.0, warn_hold: float = 3.5) -> list[str]:
+    errs = []
+    cuts = [0.0] + cut_times(mp4) + [dur]
+    holds = [(b - a, a) for a, b in zip(cuts, cuts[1:]) if b - a > 0.05]
+    long = [(h, a) for h, a in holds if h > warn_hold]
+    n = len(holds)
+    print(f'[PACING] {n} pictures in {dur:.1f} s = one every {dur / max(1, n):.1f} s')
+    for h, a in long:
+        msg = f'picture held {h:.1f} s from {a:.1f} s'
+        if h > max_hold:
+            errs.append(msg + f' (max {max_hold} s): cut it with a crop or a new shot')
+        else:
+            print(f'[WARN] {msg}')
+    return errs
+
+
+def check_sources(script: dict) -> list[str]:
+    """every fact needs a checkable source: at least one link, no placeholders"""
+    import re
+    src = [str(x) for x in script.get('sources', [])]
+    urls = [x for x in src if re.search(r'https?://\S+\.\S+|doi:\s*10\.|\b10\.\d{4,}/', x, re.I)]   # a link or a DOI
+    bad = [x for x in src if re.search(r'example|showcase|todo|tbd|placeholder', x, re.I)]
+    errs = []
+    if not urls:
+        errs.append('script.json "sources" has no link: add the studies/articles behind the facts (a URL or DOI each)')
+    for x in bad:
+        errs.append(f'placeholder source: "{x}"')
+    return errs
+
+
+def check_assets(project: Path, script: dict) -> list[str]:
+    """the source images: a wide image in a 9:16 video leaves half the screen empty"""
+    errs = []
+    for k, rel in (script.get('assets') or {}).items():
+        p = project / rel
+        if not p.exists() or p.suffix.lower() not in ('.jpg', '.jpeg', '.png', '.webp') or '_' in k:
+            continue
+        with Image.open(p) as im:
+            w, h = im.size
+        if w / h > 0.75:
+            errs.append(f'asset "{k}" is {w}x{h} (not vertical): regenerate it 9:16')
+        elif w < 1000:
+            print(f'[WARN] asset "{k}" is only {w}x{h}: run upscale.py on its raw image')
+    return errs
 
 
 def main():
@@ -121,6 +162,10 @@ def main():
     errs = check_frames(P)
     m_errs, info = check_mp4(mp4)
     errs.extend(m_errs)
+    errs.extend(check_assets(P, S))
+    errs.extend(check_sources(S))
+    if info.get('duration_s'):
+        errs.extend(check_pacing(mp4, float(info['duration_s'])))
 
     cues_p = P / 'data' / 'cues.json'
     if cues_p.exists():

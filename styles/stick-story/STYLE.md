@@ -1,5 +1,7 @@
 # Stick Story: "What would you do if…?" survival steps, 9:16
 
+**Hero:** none (stick people with acting eyes)
+
 Tense, clever, a little funny. Black stick people whose big white eyes do the acting, flat illustrated rooms in day and
 night versions, gold numbered step cards, one picture per clause.
 Example: `example/` = **WHAT IF THE POWER WENT OUT FOR 3 DAYS?** (34 s, 12 shots). Sheet: `style-sheet.png`.
