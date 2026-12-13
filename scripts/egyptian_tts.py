@@ -1,33 +1,33 @@
-"""Synthesize Egyptian Arabic speech using AliAbdallah/egyptian-arabic-tts-chatterbox on CUDA/CPU.
-Called automatically by voice.py when script.json uses "voice": "eg-chatterbox".
-Supports:
-  - speed (default 1.0 for crisp articulation without slurring)
-  - temperature (default 0.55 for clean pronunciation)
-  - exaggeration (global or per-line for scene emotion: calm explanation vs hyped hook/countdown)
-  - ref_audio (global or per-line WAV path, or "voice": "clone:<name>" using ~/.faceless-shorts/voices/<name>.wav)
-  - --fix-lines 1,6,11  regenerate only specified line indices and RMS-splice them back into data/narration.wav
+"""Egyptian Arabic narration with AliAbdallah/egyptian-arabic-tts-chatterbox (CUDA, or CPU slowly).
+Called by voice.py for "voice": "eg-chatterbox" or "clone:<name>"; runs in ~/.faceless-shorts/venv-eg.
+
+  egyptian_tts.py <project>                      script.json -> data/narration.wav + data/lines.json
+  egyptian_tts.py <project> --fix-lines 6,11     regenerate the SENTENCES holding those lines, keep the rest as is
+  egyptian_tts.py <project> --spot-check 2,5     audition those sentences into review/spot_check*.wav
+
+Lines are grouped into sentences (a line ending in . ? ! ؟ : closes one; "break": true forces a close) and each
+sentence is spoken in ONE pass. Generation settings (exaggeration, cfg_weight, temperature, seed, ref_audio, speed)
+come from the sentence's FIRST line, else script.json. Spoken text: the line's "tts" if set, else its "text" through
+phonetics_ar (numbers, pause marks, lexicon). Test hard words with pron_lab.py.
 """
 import argparse, json, os, re, subprocess, tempfile
 from pathlib import Path
 import numpy as np
 from scipy.io import wavfile
 import torch
-from huggingface_hub import hf_hub_download
-from safetensors.torch import load_file
-from chatterbox.mtl_tts import ChatterboxMultilingualTTS
-from phonetics_ar import normalize_egyptian_tts
+from phonetics_ar import clean_for_tts, finalize_for_model, normalize_egyptian_tts
 
 HOME = Path(os.environ.get('FACELESS_HOME', Path.home() / '.faceless-shorts'))
 SR = 24000
+REPO = 'AliAbdallah/egyptian-arabic-tts-chatterbox'
+COUNTDOWN = ('خمسة', 'أربعة', 'تلاتة', 'اتنين', 'واحد')
 
 
 def trim(x, thr=0.008):
     idx = np.where(np.abs(x) > thr)[0]
     if not len(idx):
         return x
-    a = max(0, idx[0] - int(0.015 * SR))
-    b = min(len(x), idx[-1] + int(0.035 * SR))
-    return x[a:b]
+    return x[max(0, idx[0] - int(0.015 * SR)):min(len(x), idx[-1] + int(0.035 * SR))]
 
 
 def silences(x, thr=0.015, min_len=0.08):
@@ -49,7 +49,7 @@ def silences(x, thr=0.015, min_len=0.08):
 
 
 def tighten_silences(x, max_sil=0.26, keep_sil=0.11):
-    """Only compress overly long dead pauses while keeping natural breathing room so words never clip."""
+    """Shorten dead pauses longer than max_sil to keep_sil (with short fades) so words never clip."""
     pauses = [(a, b) for a, b in silences(x, thr=0.016, min_len=max_sil) if (b - a) > max_sil]
     if not pauses:
         return x
@@ -82,28 +82,65 @@ def atempo(x, speed):
     with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as tf:
         tmp = tf.name
     try:
-        y16 = (np.clip(x, -1, 1) * 32767).astype(np.int16)
-        wavfile.write(tmp, SR, y16)
-        raw = subprocess.run(
-            ['ffmpeg', '-v', 'error', '-i', tmp, '-filter:a', f'atempo={speed:.3f}', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'],
-            capture_output=True, check=True,
-        ).stdout
+        wavfile.write(tmp, SR, (np.clip(x, -1, 1) * 32767).astype(np.int16))
+        raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', tmp, '-filter:a', f'atempo={speed:.3f}', '-ac', '1',
+                              '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
         return np.frombuffer(raw, dtype=np.float32).astype(np.float64)
     finally:
         Path(tmp).unlink(missing_ok=True)
 
 
+def load_model(device=None):
+    """Chatterbox multilingual + the Egyptian T3 weights (all 292 T3 tensors; text embeddings are the base model's)."""
+    from huggingface_hub import hf_hub_download
+    from safetensors.torch import load_file
+    from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+    device = device or ('cuda' if torch.cuda.is_available() else 'cpu')
+    model = ChatterboxMultilingualTTS.from_pretrained(device=device)
+    res = model.t3.load_state_dict(load_file(hf_hub_download(REPO, 'model.safetensors'), device=device), strict=False)
+    if res.missing_keys or res.unexpected_keys:   # strict=False would otherwise hide a checkpoint that didn't load
+        print(f'[WARN] Egyptian weights: {len(res.missing_keys)} missing / {len(res.unexpected_keys)} unexpected keys')
+    model.t3.eval(); model.s3gen.eval(); model.ve.eval()
+    return model
+
+
+def default_ref_audio():
+    from huggingface_hub import hf_hub_download
+    return hf_hub_download(REPO, 'reference_audio.wav')
+
+
+def generate(model, text, ref, exaggeration=0.55, cfg_weight=0.52, temperature=0.55, seed=101):
+    torch.manual_seed(int(seed))
+    with torch.no_grad():
+        w = model.generate(finalize_for_model(text), language_id='ar', audio_prompt_path=ref,
+                           exaggeration=float(exaggeration), cfg_weight=float(cfg_weight), temperature=float(temperature))
+    return trim(w.squeeze().cpu().numpy().astype(np.float64))
+
+
+def sentence_groups(lines):
+    groups, cur = [], []
+    for i, ln in enumerate(lines):
+        cur.append(i)
+        if re.search(r'[.?!؟:]["\')]*$', ln['text'].strip()) or ln.get('break') or i == len(lines) - 1:
+            groups.append(cur)
+            cur = []
+    return groups
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('project')
-    ap.add_argument('--fix-lines', help='Comma-separated line indices to regenerate and splice into data/narration.wav')
-    ap.add_argument('--spot-check', help='Audition only specific line indices into review/spot_check.wav before full narration')
-    ap.add_argument('--seed-offset', type=int, default=0, help='Added to base seed when retrying specific lines')
+    ap.add_argument('--fix-lines', help='Line indices whose sentences are regenerated and spliced into data/narration.wav')
+    ap.add_argument('--spot-check', help='Audition the sentences holding these line indices into review/spot_check*.wav')
+    ap.add_argument('--seed-offset', type=int, default=0, help='Added to the seed (a new take for --fix-lines)')
     args = ap.parse_args()
     P = Path(args.project)
     S = json.loads((P / 'script.json').read_text(encoding='utf-8'))
-    device = 'cuda' if torch.cuda.is_available() else 'cpu'
+    L = S['lines']
     global_speed = float(S.get('speed', 1.0))
+    voice_cfg = str(S.get('voice', 'eg-chatterbox'))
+    phonetic_map = S.get('phonetics') if isinstance(S.get('phonetics'), dict) else None
+    use_phonetics = bool(S.get('normalize_phonetics', True))
 
     def resolve_ref(val):
         if not val:
@@ -113,175 +150,107 @@ def main():
             for cand in [P / 'voices' / f'{name}.wav', HOME / 'voices' / f'{name}.wav']:
                 if cand.exists():
                     return str(cand)
-            raise SystemExit(f'Voice clone profile "{name}" not found in {HOME / "voices"}. Run scripts/save_voice.py first.')
+            raise SystemExit(f'Voice clone "{name}" not found in {HOME / "voices"}. Run scripts/save_voice.py first.')
         p = Path(val)
-        return str(p if p.is_absolute() or not (P / p).exists() else (P / p))
-
-    model = ChatterboxMultilingualTTS.from_pretrained(device=device)
-    ckpt = hf_hub_download('AliAbdallah/egyptian-arabic-tts-chatterbox', 'model.safetensors')
-    voice_cfg = str(S.get('voice', 'eg-chatterbox'))
-    default_ref = resolve_ref(S.get('ref_audio')) or (resolve_ref(voice_cfg) if voice_cfg.startswith('clone:') else None)
-    if not default_ref:
-        default_ref = hf_hub_download('AliAbdallah/egyptian-arabic-tts-chatterbox', 'reference_audio.wav')
-    model.t3.load_state_dict(load_file(ckpt, device=device), strict=False)
-    model.t3.eval(); model.s3gen.eval(); model.ve.eval()
-
-    phonetic_map = S.get('phonetics') if isinstance(S.get('phonetics'), dict) else None
-    use_phonetics = bool(S.get('normalize_phonetics', True))
+        return str(p if p.is_absolute() or not (P / p).exists() else P / p)
 
     def speech_text(ln):
         if ln.get('tts'):
-            return re.sub(r'\.{2,}\s*$', '.', str(ln['tts']).strip()).replace('،،', '،')
-        txt = str(ln['text']).strip()
-        return normalize_egyptian_tts(txt, phonetic_map, project_dir=P) if use_phonetics else txt
+            return clean_for_tts(ln['tts'])                 # your spelling, only numbers/pause marks tidied
+        return normalize_egyptian_tts(ln['text'], phonetic_map, project_dir=P) if use_phonetics else clean_for_tts(ln['text'])
 
-    def say(text, exag=None, cfg=None, temp=None, ref_p=None, seed=None, spd=None):
-        base_seed = int(seed if seed is not None else S.get('seed', 101)) + args.seed_offset
-        ref_use = resolve_ref(ref_p) or default_ref
-        clean_words = re.sub(r'[^\w\s]+', '', text).split()
-        wcount = max(2, len(clean_words))
-        max_sec = max(5.5, wcount * 0.78)
-        best_x = None
-        base_temp = float(temp if temp is not None else S.get('temperature', 0.55))
+    model = load_model()
+    default_ref = resolve_ref(S.get('ref_audio')) or resolve_ref(voice_cfg if voice_cfg.startswith('clone:') else None) \
+        or default_ref_audio()
+
+    def say(text, first):
+        """One sentence. Up to 3 takes; keep the first whose length is plausible, else the most plausible one."""
+        g = lambda k, d: first.get(k, S.get(k, d))
+        wcount = max(2, len(re.sub(r'[^\w\s]+', '', text).split()))
+        lo, hi = 0.14 * wcount, max(5.5, wcount * 0.78)
+        base_temp, takes = float(g('temperature', 0.55)), []
         for attempt in range(3):
-            torch.manual_seed(base_seed + attempt * 7)
-            with torch.no_grad():
-                w = model.generate(
-                    text,
-                    language_id='ar',
-                    audio_prompt_path=ref_use,
-                    exaggeration=float(exag if exag is not None else S.get('exaggeration', 0.55)),
-                    cfg_weight=float(cfg if cfg is not None else S.get('cfg_weight', 0.52)),
-                    temperature=base_temp if attempt == 0 else min(base_temp, 0.48),
-                )
-            x = trim(w.squeeze().cpu().numpy().astype(np.float64))
-            if best_x is None or len(x) < len(best_x):
-                best_x = x
-            if 0.14 * wcount <= (len(x) / SR) <= max_sec:
-                best_x = x
+            x = generate(model, text, resolve_ref(first.get('ref_audio')) or default_ref, g('exaggeration', 0.55),
+                         g('cfg_weight', 0.52), base_temp if attempt == 0 else min(base_temp, 0.48),
+                         int(g('seed', 101)) + args.seed_offset + attempt * 7)
+            d = len(x) / SR
+            takes.append((max(lo - d, d - hi, 0.0), x))
+            if lo <= d <= hi:
                 break
-        x = best_x
-        is_countdown = sum(1 for nw in ('خمسة', 'أربعة', 'تلاتة', 'اتنين', 'واحد') if nw in text) >= 3
+        x = min(takes, key=lambda t: t[0])[1]
+        is_countdown = sum(w in text for w in COUNTDOWN) >= 3
         if S.get('tighten_silences', True) and not is_countdown:
-            x = tighten_silences(
-                x,
-                max_sil=float(S.get('max_silence', 0.26)),
-                keep_sil=float(S.get('keep_silence', 0.11)),
-            )
-        sp = float(spd if spd is not None else (0.88 if is_countdown else global_speed))
-        if abs(sp - 1.0) >= 0.01:
-            x = trim(atempo(x, sp))
-        return x
+            x = tighten_silences(x, float(S.get('max_silence', 0.26)), float(S.get('keep_silence', 0.11)))
+        sp = float(first.get('speed', 0.88 if is_countdown else global_speed))
+        return trim(atempo(x, sp)) if abs(sp - 1.0) >= 0.01 else x
 
-    spot_set = {int(s.strip()) for s in args.spot_check.split(',') if s.strip()} if args.spot_check else set()
-    if spot_set:
-        rev = P / 'review'
-        rev.mkdir(exist_ok=True)
+    def synth_group(g):
+        """-> (audio, [(start, end) of each line inside it])"""
+        x = say(' '.join(speech_text(L[i]) for i in g), L[g[0]])
+        n = len(x) / SR
+        cuts = [(0.0, 0.0)]
+        if len(g) > 1:
+            lens = np.array([max(1, len(re.sub(r'[^\w]+', '', L[i]['text']))) for i in g], dtype=float)
+            pauses = silences(x, min_len=0.05)
+            for c in np.cumsum(lens)[:-1] / lens.sum() * n:
+                near = [p for p in pauses if abs((p[0] + p[1]) / 2 - c) < 0.45]
+                cuts.append(min(near, key=lambda p: abs((p[0] + p[1]) / 2 - c)) if near else (c, c))
+        rel = [(cuts[j][1] if j else 0.0, n if j == len(g) - 1 else cuts[j + 1][0]) for j in range(len(g))]
+        return x, [(a, max(a, b)) for a, b in rel]
+
+    parse = lambda s: {int(v) for v in s.split(',') if v.strip()} if s else set()
+    groups = sentence_groups(L)
+    rms = lambda a: float(np.sqrt(np.mean(a ** 2)) + 1e-8)
+
+    spot = parse(args.spot_check)
+    if spot:
+        rev = P / 'review'; rev.mkdir(exist_ok=True)
         chunks = []
-        for idx in sorted(spot_set):
-            ln = S['lines'][idx]
-            sp_txt = speech_text(ln)
-            seg = say(sp_txt, exag=ln.get('exaggeration'), cfg=ln.get('cfg_weight'), temp=ln.get('temperature'),
-                      ref_p=ln.get('ref_audio'), seed=ln.get('seed'), spd=ln.get('speed'))
+        for g in [g for g in groups if spot & set(g)]:
+            seg, _ = synth_group(g)
             seg = seg / (np.abs(seg).max() + 1e-9) * 0.9
-            one_p = rev / f'spot_check_L{idx}.wav'
-            wavfile.write(one_p, SR, (seg * 32767).astype(np.int16))
-            print(f'[SPOT] L{idx}: {len(seg)/SR:.2f}s -> {one_p} | tts={sp_txt}')
-            chunks.append(seg)
-            chunks.append(np.zeros(int(0.4 * SR)))
-        comb_p = rev / 'spot_check.wav'
-        wavfile.write(comb_p, SR, (np.concatenate(chunks) * 32767).astype(np.int16))
-        print(f'Spot-check combined audio: {comb_p}')
+            p = rev / f'spot_check_L{g[0]}-{g[-1]}.wav'
+            wavfile.write(p, SR, (seg * 32767).astype(np.int16))
+            print(f'[SPOT] L{g[0]}-{g[-1]} {len(seg) / SR:.2f}s -> {p}\n       tts: {" ".join(speech_text(L[i]) for i in g)}')
+            chunks += [seg, np.zeros(int(0.5 * SR))]
+        wavfile.write(rev / 'spot_check.wav', SR, (np.concatenate(chunks) * 32767).astype(np.int16))
+        print(f'All: {rev / "spot_check.wav"}')
         return
 
-    fix_set = {int(s.strip()) for s in args.fix_lines.split(',') if s.strip()} if args.fix_lines else set()
-    if fix_set and (P / 'data/narration.wav').exists() and (P / 'data/lines.json').exists():
+    fix = parse(args.fix_lines)
+    if fix:
+        if not ((P / 'data/narration.wav').exists() and (P / 'data/lines.json').exists()):
+            raise SystemExit('--fix-lines needs an earlier data/narration.wav + data/lines.json: run without it first.')
         old_sr, old_i16 = wavfile.read(P / 'data/narration.wav')
-        old_wav = (old_i16.astype(np.float64) / 32767.0)
-        if old_sr != SR:
-            raise SystemExit(f'Expected {SR} Hz in narration.wav, got {old_sr}')
-        old_lines = json.loads((P / 'data/lines.json').read_text(encoding='utf-8'))['lines']
-        if len(old_lines) != len(S['lines']):
-            raise SystemExit(f'--fix-lines requires line count match ({len(old_lines)} in lines.json vs {len(S["lines"])} in script.json)')
-        rms_of = lambda a: float(np.sqrt(np.mean(a ** 2)) + 1e-8)
-        kept = [old_wav[int(round(old_lines[i]['start'] * SR)):int(round(old_lines[i]['end'] * SR))].copy()
-                for i in range(len(old_lines)) if i not in fix_set]
-        ref_rms = float(np.median([rms_of(k) for k in kept])) if kept else 0.08
-        out = [np.zeros(int(float(S.get('lead', 0.25)) * SR))]
-        t = len(out[0]) / SR
-        lines = []
-        for i, ln in enumerate(S['lines']):
-            if i in fix_set:
-                seg = say(
-                    speech_text(ln),
-                    exag=ln.get('exaggeration'),
-                    cfg=ln.get('cfg_weight'),
-                    temp=ln.get('temperature'),
-                    ref_p=ln.get('ref_audio'),
-                    seed=ln.get('seed'),
-                    spd=ln.get('speed'),
-                )
-                seg *= ref_rms / rms_of(seg)
-            else:
-                ol = old_lines[i]
-                seg = old_wav[int(round(ol['start'] * SR)):int(round(ol['end'] * SR))].copy()
-            st_t = round(t, 3); en_t = round(t + len(seg) / SR, 3)
-            lines.append({'i': i, 'text': ln['text'], 'start': st_t, 'end': en_t})
-            tag = '[FIXED]' if i in fix_set else '[KEPT] '
-            print(f'{tag} {i:2d} {st_t:6.2f}-{en_t:6.2f}  {ln["text"]}', flush=True)
-            out.append(seg)
-            t += len(seg) / SR
-            if i < len(S['lines']) - 1:
-                gap = np.zeros(int(float(ln.get('gap', S.get('gap', 0.10))) * SR))
-                out.append(gap); t += len(gap) / SR
-        out.append(np.zeros(int(float(S.get('outro', 0.28)) * SR)))
-    else:
-        groups, cur = [], []
-        for i, ln in enumerate(S['lines']):
-            cur.append(i)
-            if re.search(r'[.?!؟:]["\')]*$', ln['text'].strip()) or ln.get('break') or i == len(S['lines']) - 1:
-                groups.append(cur)
-                cur = []
+        old_wav = old_i16.astype(np.float64) / 32767.0
+        old = json.loads((P / 'data/lines.json').read_text(encoding='utf-8'))['lines']
+        if old_sr != SR or len(old) != len(L):
+            raise SystemExit(f'--fix-lines: narration is {old_sr} Hz with {len(old)} lines; script has {len(L)} lines. '
+                             'Lines were added or removed: regenerate everything.')
+        old_slice = lambda g: old_wav[int(round(old[g[0]]['start'] * SR)):int(round(old[g[-1]]['end'] * SR))].copy()
+        kept = [old_slice(g) for g in groups if not fix & set(g)]
+        ref_rms = float(np.median([rms(k) for k in kept])) if kept else None
 
-        out = [np.zeros(int(float(S.get('lead', 0.25)) * SR))]
-        t = len(out[0]) / SR
-        lines = [None] * len(S['lines'])
-        for g in groups:
-            full_txt = ' '.join(speech_text(S['lines'][i]) for i in g)
-            first_ln = S['lines'][g[0]]
-            x = say(
-                full_txt,
-                exag=first_ln.get('exaggeration'),
-                cfg=first_ln.get('cfg_weight'),
-                temp=first_ln.get('temperature'),
-                ref_p=first_ln.get('ref_audio'),
-                seed=first_ln.get('seed'),
-                spd=first_ln.get('speed'),
-            )
-            cuts = [0.0]
-            if len(g) > 1:
-                lens = np.array([max(1, len(re.sub(r'[^\w]+', '', S['lines'][i]['text']))) for i in g], dtype=float)
-                pauses = silences(x, min_len=0.05)
-                for c in np.cumsum(lens)[:-1] / lens.sum() * len(x) / SR:
-                    near = [p for p in pauses if abs((p[0] + p[1]) / 2 - c) < 0.45]
-                    if near:
-                        p = min(near, key=lambda p: abs((p[0] + p[1]) / 2 - c))
-                        cuts.append((p[0], p[1]))
-                    else:
-                        cuts.append((c, c))
-            n = len(x) / SR
-            for j, i in enumerate(g):
-                a_t = 0.0 if j == 0 else cuts[j][1]
-                b_t = n if j == len(g) - 1 else cuts[j + 1][0]
-                if b_t < a_t:
-                    b_t = a_t
-                lines[i] = {'i': i, 'text': S['lines'][i]['text'], 'start': round(t + a_t, 3), 'end': round(t + b_t, 3)}
-                print(f'{i:2d} {lines[i]["start"]:6.2f}-{lines[i]["end"]:6.2f}  {S["lines"][i]["text"]}', flush=True)
-            gap = np.zeros(int(float(S['lines'][g[-1]].get('gap', S.get('gap', 0.12))) * SR))
-            out += [x, gap]
-            t += (len(x) + len(gap)) / SR
-
-        out.append(np.zeros(int(float(S.get('outro', 0.28)) * SR)))
+    out = [np.zeros(int(float(S.get('lead', 0.25)) * SR))]
+    t = len(out[0]) / SR
+    lines = [None] * len(L)
+    for g in groups:
+        if fix and not fix & set(g):
+            x = old_slice(g)            # the whole sentence, pauses between its cuts included
+            rel = [(old[i]['start'] - old[g[0]]['start'], old[i]['end'] - old[g[0]]['start']) for i in g]
+            tag = '[KEPT] '
+        else:
+            x, rel = synth_group(g)
+            if fix and ref_rms:
+                x = x * ref_rms / rms(x)
+            tag = '[NEW]  ' if fix else ''
+        for i, (a, b) in zip(g, rel):
+            lines[i] = {'i': i, 'text': L[i]['text'], 'start': round(t + a, 3), 'end': round(t + b, 3)}
+            print(f'{tag}{i:2d} {lines[i]["start"]:6.2f}-{lines[i]["end"]:6.2f}  {L[i]["text"]}', flush=True)
+        gap = np.zeros(int(float(L[g[-1]].get('gap', S.get('gap', 0.12))) * SR))
+        out += [x, gap]
+        t += (len(x) + len(gap)) / SR
+    out.append(np.zeros(int(float(S.get('outro', 0.28)) * SR)))
 
     y = np.concatenate(out)
     fade_n = min(int(0.03 * SR), len(y) // 10)
@@ -291,10 +260,8 @@ def main():
     (P / 'data').mkdir(exist_ok=True)
     wavfile.write(P / 'data/narration.wav', SR, (y * 32767).astype(np.int16))
     dur = len(y) / SR
-    (P / 'data/lines.json').write_text(
-        json.dumps({'duration': round(dur, 3), 'voice': voice_cfg, 'speed': global_speed, 'lines': lines}, indent=1, ensure_ascii=False),
-        encoding='utf-8',
-    )
+    (P / 'data/lines.json').write_text(json.dumps({'duration': round(dur, 3), 'voice': voice_cfg, 'speed': global_speed,
+                                                    'lines': lines}, indent=1, ensure_ascii=False), encoding='utf-8')
     print(f'data/narration.wav ({dur:.2f} s, {voice_cfg} x{global_speed}) + data/lines.json. Next: words.py')
 
 

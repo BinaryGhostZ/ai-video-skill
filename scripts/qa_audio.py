@@ -10,30 +10,23 @@ import argparse, json, re, subprocess, sys
 from difflib import SequenceMatcher
 from pathlib import Path
 import numpy as np
+from phonetics_ar import spell_numbers
 
 # Normalize Arabic characters gently for fair ASR comparison (alef forms, ta marbuta, diacritics)
 DIACRITICS = re.compile(r'[\u064B-\u065F\u0670\u0640]')
-NUM_WORDS = {
-    'واحد': '1', 'اتنين': '2', 'اثنين': '2', 'تلاته': '3', 'ثلاثه': '3',
-    'اربعه': '4', 'خمسه': '5', 'سته': '6', 'سبعه': '7', 'تمانيه': '8',
-    'تسعه': '9', 'عشره': '10', 'صفر': '0',
-}
-
-
 def norm_ar(s: str) -> str:
-    s = DIACRITICS.sub('', str(s))
+    s = DIACRITICS.sub('', spell_numbers(str(s)))      # "5" and "خمسة" compare equal on both sides
     s = re.sub(r'[أإآ]', 'ا', s)
     s = s.replace('ى', 'ي').replace('ة', 'ه')
     s = re.sub(r'[^\w\s]+', ' ', s)
-    toks = [NUM_WORDS.get(t, t) for t in s.lower().split()]
-    return ' '.join(toks)
+    return ' '.join(s.lower().split())
 
 
 def main():
     ap = argparse.ArgumentParser(description='Verify narration pronunciation and pacing line-by-line')
     ap.add_argument('project')
     ap.add_argument('--model', default='small', help='Whisper model size (default: small)')
-    ap.add_argument('--min-score', type=float, default=0.58, help='Minimum similarity ratio per line (0..1)')
+    ap.add_argument('--min-score', type=float, default=0.62, help='Minimum similarity ratio per line (0..1)')
     args = ap.parse_args()
 
     P = Path(args.project)

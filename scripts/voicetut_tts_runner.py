@@ -17,7 +17,7 @@ from scipy import signal
 from scipy.io import wavfile
 import torch
 from voicetut_tts import VoiceTutTTS
-from phonetics_ar import normalize_egyptian_tts
+from phonetics_ar import clean_for_tts, normalize_egyptian_tts
 
 HOME = Path(os.environ.get('FACELESS_HOME', Path.home() / '.faceless-shorts'))
 SR = 24000
@@ -105,7 +105,7 @@ def main():
 
     def speech_text(ln):
         if ln.get('tts'):
-            return re.sub(r'\.{2,}\s*$', '.', str(ln['tts']).strip()).replace('،،', '،')
+            return clean_for_tts(ln['tts'])
         txt = str(ln['text']).strip()
         if use_phonetics:
             # Force crisp /t/ in construct state ("قناة فكرة" -> "قَناتْ فِكْرَة") and colloquial stomach vowel
