@@ -13,10 +13,23 @@ from PIL import Image
 from rembg import new_session, remove
 
 
-def split_image(src: Path, session, feather: int = 3):
+def split_image(src: Path, session, feather: int = 3, box: str | None = None):
     img = Image.open(src).convert('RGBA')
     fg = remove(img, session=session)
     fg_np = np.array(fg)
+    h, w = fg_np.shape[:2]
+
+    # Optional region filter (e.g. isolate only hero on left/center/right so charts/mountains stay on bg)
+    if box:
+        presets = {'left': (0.0, 0.0, 0.44, 1.0), 'center': (0.24, 0.08, 0.76, 0.98), 'right': (0.56, 0.0, 1.0, 1.0)}
+        x0, y0, x1, y1 = presets[box] if box in presets else tuple(map(float, box.split(',')))
+        reg = np.zeros((h, w), dtype=np.float32)
+        rx0, ry0 = max(0, int(x0 * w)), max(0, int(y0 * h))
+        rx1, ry1 = min(w, int(x1 * w)), min(h, int(y1 * h))
+        reg[ry0:ry1, rx0:rx1] = 1.0
+        reg = cv2.GaussianBlur(reg, (15, 15), 0)
+        fg_np[:, :, 3] = (fg_np[:, :, 3].astype(np.float32) * reg).astype(np.uint8)
+
     alpha = fg_np[:, :, 3]
     if feather > 1:
         k = feather if feather % 2 == 1 else feather + 1
@@ -42,6 +55,7 @@ def main():
     ap.add_argument('project', help='Project directory containing script.json and assets/')
     ap.add_argument('--model', default='u2net', help='rembg model name (default: u2net; try isnet-anime for sharp lineart)')
     ap.add_argument('--keys', help='Comma-separated asset keys to split (default: all primary non-_bg/_fg keys)')
+    ap.add_argument('--box', help='Optional region restriction: left | center | right | x0,y0,x1,y1 (keeps background props intact)')
     args = ap.parse_args()
 
     P = Path(args.project)
@@ -65,7 +79,7 @@ def main():
         src = P / rel
         if not src.exists() or src.suffix.lower() not in ('.jpg', '.jpeg', '.png', '.webp'):
             continue
-        bg_p, fg_p = split_image(src, session)
+        bg_p, fg_p = split_image(src, session, box=args.box)
         assets[f'{k}_bg'] = bg_p.relative_to(P).as_posix()
         assets[f'{k}_fg'] = fg_p.relative_to(P).as_posix()
         changed = True

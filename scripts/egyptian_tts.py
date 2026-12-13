@@ -137,9 +137,11 @@ def main():
     def say(text, exag=None, cfg=None, temp=None, ref_p=None, seed=None, spd=None):
         base_seed = int(seed if seed is not None else S.get('seed', 101)) + args.seed_offset
         ref_use = resolve_ref(ref_p) or default_ref
-        wcount = max(2, len(re.sub(r'[^\w\s]+', '', text).split()))
-        max_sec = max(5.5, wcount * 0.75)
+        clean_words = re.sub(r'[^\w\s]+', '', text).split()
+        wcount = max(2, len(clean_words))
+        max_sec = max(5.5, wcount * 0.78)
         best_x = None
+        base_temp = float(temp if temp is not None else S.get('temperature', 0.55))
         for attempt in range(3):
             torch.manual_seed(base_seed + attempt * 7)
             with torch.no_grad():
@@ -149,22 +151,23 @@ def main():
                     audio_prompt_path=ref_use,
                     exaggeration=float(exag if exag is not None else S.get('exaggeration', 0.55)),
                     cfg_weight=float(cfg if cfg is not None else S.get('cfg_weight', 0.52)),
-                    temperature=float(temp if temp is not None else S.get('temperature', 0.55)),
+                    temperature=base_temp if attempt == 0 else min(base_temp, 0.48),
                 )
             x = trim(w.squeeze().cpu().numpy().astype(np.float64))
             if best_x is None or len(x) < len(best_x):
                 best_x = x
-            if len(x) / SR <= max_sec:
+            if 0.14 * wcount <= (len(x) / SR) <= max_sec:
                 best_x = x
                 break
         x = best_x
-        if S.get('tighten_silences', True):
+        is_countdown = sum(1 for nw in ('خمسة', 'أربعة', 'تلاتة', 'اتنين', 'واحد') if nw in text) >= 3
+        if S.get('tighten_silences', True) and not is_countdown:
             x = tighten_silences(
                 x,
                 max_sil=float(S.get('max_silence', 0.26)),
                 keep_sil=float(S.get('keep_silence', 0.11)),
             )
-        sp = float(spd if spd is not None else global_speed)
+        sp = float(spd if spd is not None else (0.88 if is_countdown else global_speed))
         if abs(sp - 1.0) >= 0.01:
             x = trim(atempo(x, sp))
         return x
