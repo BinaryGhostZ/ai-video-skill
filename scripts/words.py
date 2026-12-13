@@ -56,11 +56,11 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('project'); ap.add_argument('--audio'); a = ap.parse_args()
     P = Path(a.project); S = json.loads((P / 'script.json').read_text(encoding='utf-8'))
     voice_name = S.get('voice', '')
-    if not a.audio and (voice_name.endswith('Neural') or voice_name.startswith('piper:') or voice_name == 'eg-chatterbox'):
+    if not a.audio and (voice_name.endswith('Neural') or voice_name.startswith(('piper:', 'clone:')) or voice_name == 'eg-chatterbox'):
         if voice_name.endswith('Neural') and (P / 'data/words.json').exists():
             print('data/words.json already aligned by edge-tts WordBoundary')
             return
-        if voice_name == 'eg-chatterbox':
+        if voice_name == 'eg-chatterbox' or voice_name.startswith('clone:'):
             # Align per-line inside each exact TTS line window using Whisper 'base' Arabic
             try:
                 from faster_whisper import WhisperModel
@@ -70,7 +70,7 @@ def main():
                 segs, _ = model.transcribe(np.frombuffer(raw, dtype=np.float32), language='ar', word_timestamps=True, vad_filter=False)
                 heard_all = [(w.word.strip(), w.start + 0.03, w.end) for s in segs for w in s.words]
                 L = json.loads((P / 'data/lines.json').read_text(encoding='utf-8'))['lines']
-                words = []
+                words, low_conf = [], []
                 for i, ln in enumerate(S['lines']):
                     toks = [w for w in ln['text'].split() if norm(w)]
                     if not toks:
@@ -82,7 +82,10 @@ def main():
                         for tok, (s, e) in zip(toks, times):
                             ws = round(min(max(s, lo), hi), 3); we = round(min(max(e, ws + 0.03), hi), 3)
                             words.append({'w': tok, 'line': i, 's': ws, 'e': we})
+                        if len(h_line) / max(1, len(toks)) < 0.65:
+                            low_conf.append((i, len(h_line), len(toks), ln['text']))
                     else:
+                        low_conf.append((i, len(h_line), len(toks), ln['text']))
                         wts = [len(norm(w)) + 2.5 + (2.5 if w.endswith((',', '،')) else 4.5 if re.search(r'[.?!؟]$', w) and k < len(toks) - 1 else 0) for k, w in enumerate(toks)]
                         c = lo; tot = sum(wts) or 1
                         for w, wt in zip(toks, wts):
@@ -91,6 +94,8 @@ def main():
                 (P / 'data/words.json').write_text(json.dumps(words, indent=1, ensure_ascii=False), encoding='utf-8')
                 (P / 'data/words.txt').write_text('\n'.join(f"{w['s']:7.2f} {w['e']:7.2f}  L{w['line']:<2d} {w['w']}" for w in words), encoding='utf-8')
                 print(f'data/words.json: {len(words)} words (Whisper base per-line Arabic, heard {len(heard_all)})')
+                for li, nh, nt, ltxt in low_conf:
+                    print(f'[WARN] Line {li} low Whisper match ({nh}/{nt} words) - audition audio & consider: voice.py {P} --fix-lines {li} ({ltxt[:40]})')
                 return
             except Exception as e:
                 print(f'Whisper base Arabic fallback ({type(e).__name__}: {e})')

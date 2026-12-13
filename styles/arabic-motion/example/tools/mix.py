@@ -99,6 +99,12 @@ def crack(**_):
         snap = bp(noise(0.09), 900, 4500) * env(n, 0.001, 12) + np.sin(2 * np.pi * 240 * tt(0.09)) * env(n, 0.001, 14) * 0.4
         if st + n < len(x): x[st:st + n] += snap
     return np.tanh(1.4 * x) * 0.85
+def pop_bubble(**_):
+    d = 0.22; x = sweep(480, 1180, d) * env(int(d * SR), 0.002, 7)
+    return lp(x, 4200) * 0.7
+def ding(**_):
+    d = 0.65; t = tt(d)
+    return lp((np.sin(2 * np.pi * 1046.5 * t) + 0.35 * np.sin(2 * np.pi * 2093 * t)) * env(len(t), 0.003, 5), 4800) * 0.75
 def inhale(d=1.0, **_):
     n = bp(noise(d), 300, 2600); k = np.linspace(0, 1, len(n)); e = np.sin(np.pi * np.minimum(1, k * 1.15)) ** 1.5 * (0.6 + 0.4 * k)
     return n / (np.abs(n).max() + 1e-9) * e * 0.5
@@ -107,9 +113,11 @@ def heartbeat(**_):
     x = np.concatenate([one(0.16, 58), np.zeros(int(0.09 * SR)), one(0.2, 52) * 0.75]); return lp(x, 300) * 1.0
 
 FX = dict(inhale=inhale, heartbeat=heartbeat, whoosh=whoosh, slide=slide, pop=pop, plop=plop, gulp=gulp, boing=boing, bubbles=bubbles,
-          sizzle=sizzle, sparkle=sparkle, thud=thud, slam=slam, tock=tock, count=count, zip=zip_, alarm=alarm, bell=bell, riser=riser, boom=boom, crack=crack)
+          sizzle=sizzle, sparkle=sparkle, thud=thud, slam=slam, tock=tock, count=count, zip=zip_, alarm=alarm, bell=bell, riser=riser, boom=boom, crack=crack,
+          pop_bubble=pop_bubble, ding=ding)
 LEVEL = dict(inhale=-12, heartbeat=-6, whoosh=-12, slide=-14, pop=-9, plop=-11, gulp=-8, boing=-9, bubbles=-17, sizzle=-14,
-             sparkle=-11, thud=-6, slam=-5, tock=-8, count=-7, zip=-9, alarm=-12, bell=-8, riser=-10, boom=-5, crack=-7)
+             sparkle=-11, thud=-6, slam=-5, tock=-8, count=-7, zip=-9, alarm=-12, bell=-8, riser=-10, boom=-5, crack=-7,
+             pop_bubble=-9, ding=-8)
 
 
 def music_bed():
@@ -211,13 +219,29 @@ if mus and mus != 'none':
         m *= (1 - 0.58 * np.clip(lev * 3, 0, 1))[:, None]
     mix += m
 
+def load_sfx_file(c_type):
+    """If <project>/sfx/<type>.wav or ~/.faceless-shorts/sfx/<type>.wav exists, load real Foley audio."""
+    import os
+    home = Path(os.environ.get('FACELESS_HOME', Path.home() / '.faceless-shorts'))
+    for ext in ('.wav', '.mp3', '.ogg'):
+        for cand in [P / 'sfx' / f'{c_type}{ext}', home / 'sfx' / f'{c_type}{ext}']:
+            if cand.exists():
+                raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(cand), '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
+                return np.frombuffer(raw, dtype=np.float32).astype(np.float64)
+    return None
+
+
 for c in cj['cues']:
     fn = FX.get(c['type'])
-    if not fn: print('unknown cue type, skipped:', c['type']); continue
-    kw = {k: v for k, v in c.items() if k in ('dur', 'pitch')}
-    if 'dur' in kw: kw['d'] = kw.pop('dur')
-    x = fn(**kw)
-    x = lp(x, 5000) * db(LEVEL[c['type']]) * c.get('gain', 1.0) / (np.abs(x).max() + 1e-9) * 0.9
+    custom = load_sfx_file(c['type'])
+    if custom is not None:
+        x = custom
+    else:
+        if not fn: print('unknown cue type, skipped:', c['type']); continue
+        kw = {k: v for k, v in c.items() if k in ('dur', 'pitch')}
+        if 'dur' in kw: kw['d'] = kw.pop('dur')
+        x = fn(**kw)
+    x = lp(x, 5000) * db(LEVEL.get(c['type'], -10)) * c.get('gain', 1.0) / (np.abs(x).max() + 1e-9) * 0.9
     i = int(c['t'] * SR); n = min(len(x), N - i)
     if n > 0 and i >= 0: pan = c.get('pan', 0.0); mix[i:i + n, 0] += x[:n] * (1 - max(0, pan)); mix[i:i + n, 1] += x[:n] * (1 + min(0, pan))
 

@@ -2,8 +2,8 @@
 
 Narrated faceless shorts (YouTube Shorts, TikTok, Reels) made in code on your own computer: script, AI voice, word-synced kinetic captions, 2D/3D animation, sound effects, dynamic music, and GPU-accelerated MP4 rendering. Works across **Antigravity, Claude Code, OpenAI Codex, Cursor, Gemini CLI, and Windsurf**.
 
-## Styles (`styles/<style>/`)
-1. **Arabic Motion Pro (`arabic-motion`)**: Egyptian & Arabic Reels/Shorts with kinetic RTL captions, top 2-line hook banner, authentic Egyptian voice (`eg-chatterbox` + zero-shot voice cloning), dynamic beat-drop audio, and support for pure 2D code OR `9:16` / `4:3` AI illustrations.
+## Styles (`styles/<style>/` — All 7 Support English & Arabic RTL Captions + NVIDIA NVENC)
+1. **Arabic Motion Pro (`arabic-motion`)**: Egyptian & Arabic Reels/Shorts with kinetic RTL captions, top 2-line hook banner, authentic Egyptian voice (`eg-chatterbox` + `phonetics_ar` + `save_voice` zero-shot cloning + `--fix-lines`), 2.5D layered parallax (`layer_split.py`), dynamic beat-drop audio + custom Foley SFX, and support for pure 2D code, `.mp4` clips, OR `9:16`/`4:3` AI illustrations.
 2. **Deep Dive 3D (`deep-dive`)**: Zack D. Films-like 3D "What happens if…?" explainers (Three.js).
 3. **Night File 3D (`night-file`)**: Unsolved mysteries and true crime in dark 3D rooms.
 4. **Inside Out (`inside-out`)**: Flat 2D x-ray explainers.

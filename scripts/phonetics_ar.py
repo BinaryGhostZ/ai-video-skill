@@ -1,0 +1,48 @@
+"""Egyptian Arabic phonetic normalizer for TTS engines (especially AliAbdallah/egyptian-arabic-tts-chatterbox).
+
+Transforms spoken synthesis text while leaving display captions (`script.lines[i].text` & `.caps`) untouched.
+"""
+import re
+
+# Fused negative forms that Chatterbox frequently swallows when written attached
+FUSED_NEGATIVES = [
+    (r'(?<!\S)متستناش(?!\S)', 'ما تستناش'),
+    (r'(?<!\S)متعملش(?!\S)', 'ما تعملش'),
+    (r'(?<!\S)متنساش(?!\S)', 'ما تنساش'),
+    (r'(?<!\S)متروحش(?!\S)', 'ما تروحش'),
+    (r'(?<!\S)متخافش(?!\S)', 'ما تخافش'),
+    (r'(?<!\S)متقفش(?!\S)', 'ما تقفش'),
+    (r'(?<!\S)مبيحصلش(?!\S)', 'ما بيحصلش'),
+    (r'(?<!\S)مبتنفذوش(?!\S)', 'ما بتنفّذوش'),
+    (r'(?<!\S)مبتمشيش(?!\S)', 'ما بتمشيش'),
+    (r'(?<!\S)محدش(?!\S)', 'ما حدّش'),
+    (r'(?<!\S)مفيش(?!\S)', 'ما فيش'),
+]
+
+# Ambiguous words needing explicit shadda / harakat or clearer Egyptian spelling
+SHADDA_FIXES = [
+    (r'(?<!\S)هتنفذ(?!\S)', 'هتنفّذ'),
+    (r'(?<!\S)تنفذ(?!\S)', 'تنفّذ'),
+    (r'(?<!\S)ينفذ(?!\S)', 'ينفّذ'),
+    (r'(?<!\S)نفذ(?!\S)', 'نفّذ'),
+    (r'(?<!\S)تتحمس(?!\S)', 'تتحمّس'),
+    (r'(?<!\S)متحمس(?!\S)', 'متحمّس'),
+    (r'(?<!\S)مكسل(?!\S)', 'مكسّل'),
+    (r'(?<!\S)تبطل(?!\S)', 'تبطّل'),
+    (r'(?<!\S)الجيم(?!\S)', 'التمرين'),
+    (r'(?<!\S)الجد(?!\S)', 'الجَدّ'),
+    (r'(?<!\S)قاعدة(?!\S)', 'قانون'),
+]
+
+
+def normalize_egyptian_tts(text: str, extra_map: dict | None = None) -> str:
+    """Return a phonetically clearer Egyptian string for Chatterbox synthesis."""
+    out = text.strip()
+    if extra_map:
+        for src, dst in extra_map.items():
+            out = out.replace(src, dst)
+    for pat, rep in FUSED_NEGATIVES + SHADDA_FIXES:
+        out = re.sub(pat, rep, out)
+    # Insert a tiny micro-pause before foreign-sounding multi-word names after "بتاع" when unpunctuated
+    out = re.sub(r'\bبتاع\s+(?=[\u0600-\u06FF]{2,}\s+[\u0600-\u06FF]{3,})', 'بتاع، ', out)
+    return out

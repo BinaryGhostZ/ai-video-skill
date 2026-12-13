@@ -142,10 +142,15 @@ export function filmLook(t, vign = 0.75) {
 // ═════════════════════════ CAPTION LOOK ═════════════════════════
 export const CAPLOOK = { font: `700 86px ${MONO}`, y: 1560, maxW: 940, fg: P.cream, hi: P.red };
 export function captionMono(words, x, y, sc = 1, look = CAPLOOK) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.font = look.font; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  const sp = 30, ws = words.map((w) => ctx.measureText(w.txt).width), tw = ws.reduce((a, b) => a + b, 0) + sp * (words.length - 1);
+  const rtl = words.some((w) => /[\u0600-\u06FF]/.test(w.txt));
+  ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+  ctx.font = rtl ? '700 84px "Segoe UI", Tahoma, Arial, sans-serif' : look.font;
+  ctx.direction = rtl ? 'rtl' : 'ltr'; ctx.letterSpacing = '0px';
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  const vis = rtl ? words.slice().reverse() : words;
+  const sp = 30, ws = vis.map((w) => ctx.measureText(w.txt).width), tw = ws.reduce((a, b) => a + b, 0) + sp * (vis.length - 1);
   const fit = Math.min(1, (look.maxW || 960) / tw); ctx.scale(fit, fit);
   ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 18; let cx = -tw / 2;
-  words.forEach((w, i) => { ctx.fillStyle = w.hi ? look.hi : look.fg; ctx.fillText(w.txt, cx, 0); cx += ws[i] + sp; });
-  ctx.restore();
+  vis.forEach((w, i) => { ctx.fillStyle = w.hi ? look.hi : look.fg; ctx.fillText(w.txt, cx, 0); cx += ws[i] + sp; });
+  ctx.direction = 'ltr'; ctx.restore();
 }

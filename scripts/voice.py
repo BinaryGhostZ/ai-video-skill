@@ -189,9 +189,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('project', nargs='?'); ap.add_argument('--list', action='store_true'); ap.add_argument('--download', action='store_true')
     ap.add_argument('--voice'); ap.add_argument('--speed', type=float)
+    ap.add_argument('--fix-lines', help='Regenerate only specific line indices (e.g. 1,6,11) for eg-chatterbox / clone:<name>')
+    ap.add_argument('--seed-offset', type=int, default=0, help='Seed offset when regenerating fixed lines')
     a = ap.parse_args()
     if a.list:
         for k, v in GOOD.items(): print(f'{k:12s} {v}')
+        vdir = HOME / 'voices'
+        if vdir.exists():
+            for vf in sorted(vdir.glob('*.wav')):
+                print(f'clone:{vf.stem:6s} Custom zero-shot clone ({vf})')
         return
     ensure_models()
     if a.download: return
@@ -199,11 +205,16 @@ def main():
     from kokoro_onnx import Kokoro
     P = Path(a.project); S = json.loads((P / 'script.json').read_text(encoding='utf-8'))
     voice = a.voice or S.get('voice', 'am_michael'); speed = a.speed or S.get('speed', 1.0)
-    if voice == 'eg-chatterbox':
+    if voice == 'eg-chatterbox' or voice.startswith('clone:'):
         import subprocess
         venv_eg = HOME / 'venv-eg' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
         py_eg = str(venv_eg) if venv_eg.exists() else sys.executable
-        subprocess.run([py_eg, str(Path(__file__).with_name('egyptian_tts.py')), str(P)], check=True)
+        cmd = [py_eg, str(Path(__file__).with_name('egyptian_tts.py')), str(P)]
+        if a.fix_lines:
+            cmd += ['--fix-lines', a.fix_lines]
+        if a.seed_offset:
+            cmd += ['--seed-offset', str(a.seed_offset)]
+        subprocess.run(cmd, check=True)
         return
     pitch = S.get('pitch', '+0Hz'); tighten = S.get('tighten_silences', True)
     is_edge = voice.endswith('Neural')

@@ -157,10 +157,15 @@ export function cinemaBars(a) { if (a <= 0) return; const h = 170 * a; ctx.fillS
 export const CAPLOOK = { font: '800 92px Inter', y: 1690, maxW: 920, fg: P.white, hi: P.gold, box: 'rgba(28,28,34,0.86)' };
 /** draw one caption: words [{txt, hi}] centred at (x, y) on a dark rounded bar */
 export function captionBar(words, x, y, sc = 1, look = CAPLOOK) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.font = look.font; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  const sp = 26, ws = words.map((w) => ctx.measureText(w.txt).width), tw = ws.reduce((a, b) => a + b, 0) + sp * (words.length - 1);
+  const rtl = words.some((w) => /[\u0600-\u06FF]/.test(w.txt));
+  ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+  ctx.font = rtl ? '700 88px "Segoe UI", Tahoma, Arial, sans-serif' : look.font;
+  ctx.direction = rtl ? 'rtl' : 'ltr'; ctx.letterSpacing = '0px';
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  const vis = rtl ? words.slice().reverse() : words;
+  const sp = rtl ? 30 : 26, ws = vis.map((w) => ctx.measureText(w.txt).width), tw = ws.reduce((a, b) => a + b, 0) + sp * (vis.length - 1);
   const fit = Math.min(1, (look.maxW || 960) / (tw + 80)); ctx.scale(fit, fit);
   rr(-tw / 2 - 40, -72, tw + 80, 144, 30); ctx.fillStyle = look.box; ctx.fill();
-  let cx = -tw / 2; words.forEach((w, i) => { ctx.fillStyle = w.hi ? look.hi : look.fg; ctx.fillText(w.txt, cx, 4); cx += ws[i] + sp; });
-  ctx.restore();
+  let cx = -tw / 2; vis.forEach((w, i) => { ctx.fillStyle = w.hi ? look.hi : look.fg; ctx.fillText(w.txt, cx, 4); cx += ws[i] + sp; });
+  ctx.direction = 'ltr'; ctx.restore();
 }

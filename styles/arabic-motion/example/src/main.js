@@ -8,7 +8,16 @@ const cv = document.getElementById('cv');
 setCtx(cv.getContext('2d'));
 const OP = (window.OP = { ready: false, assets: {} });
 
-function loadImage(src) {
+function loadAsset(src) {
+  if (/\.(mp4|webm)(\?|$)/i.test(src)) {
+    return new Promise((res, rej) => {
+      const v = document.createElement('video');
+      v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+      v.onloadeddata = () => res(v);
+      v.onerror = () => rej(new Error(`failed to load ${src}`));
+      v.src = src;
+    });
+  }
   return new Promise((res, rej) => {
     const img = new Image();
     img.onload = () => res(img);
@@ -59,7 +68,7 @@ function draw(t) {
     await document.fonts.load('900 100px Inter');
     const script = await (await fetch('script.json', { cache: 'no-store' })).json();
     if (script.assets) {
-      await Promise.all(Object.entries(script.assets).map(async ([k, p]) => { OP.assets[k] = await loadImage(p); }));
+      await Promise.all(Object.entries(script.assets).map(async ([k, p]) => { OP.assets[k] = await loadAsset(p); }));
     }
     await loadTiming();
     buildCaptions(script);
@@ -68,7 +77,20 @@ function draw(t) {
     OP._shots = shots; OP.script = script;
     OP.duration = () => T.dur;
     OP.draw = draw;
-    OP.frame = (t, q = 0.92) => { draw(t); return cv.toDataURL('image/jpeg', q); };
+    OP.frame = async (t, q = 0.92) => {
+      const vids = Object.values(OP.assets).filter((v) => v && v.tagName === 'VIDEO');
+      if (vids.length) {
+        const S = OP._shots; let si = S.length - 1; while (si > 0 && S[si].at > t) si--;
+        const lt = Math.max(0, t - S[si].at);
+        await Promise.all(vids.map((v) => new Promise((res) => {
+          const target = v.duration ? (lt % v.duration) : 0;
+          if (Math.abs(v.currentTime - target) < 0.015) return res();
+          v.onseeked = () => { v.onseeked = null; res(); };
+          v.currentTime = target;
+        })));
+      }
+      draw(t); return cv.toDataURL('image/jpeg', q);
+    };
     OP.shots = () => shots.map((s, i) => ({ id: s.id, at: +s.at.toFixed(3), end: +(i < shots.length - 1 ? shots[i + 1].at : T.dur).toFixed(3), note: s.note || '' }));
     OP.captions = () => captionList().map((c) => ({ s: +c.s.toFixed(3), e: +c.e.toFixed(3), text: c.words.map((w) => (w.hi ? '*' : '') + w.txt).join(' ') }));
     OP.cues = () => cues.slice().sort((a, b) => a.t - b.t);

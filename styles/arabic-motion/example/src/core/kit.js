@@ -372,9 +372,48 @@ export function drawStage(img, { mode = 'card', zoom = 1, panX = 0, panY = 0, sh
   ctx.save();
   rr(bx + shakeX, by + shakeY, bw, bh, rad);
   ctx.fillStyle = bg; ctx.fill(); ctx.clip();
-  const base = Math.max(bw / img.width, bh / img.height) * zoom;
-  const dw = img.width * base, dh = img.height * base;
+  const base = Math.max(bw / (img.videoWidth || img.width), bh / (img.videoHeight || img.height)) * zoom;
+  const dw = (img.videoWidth || img.width) * base, dh = (img.videoHeight || img.height) * base;
   ctx.drawImage(img, bx + (bw - dw) / 2 + panX + shakeX, by + (bh - dh) / 2 + panY + shakeY, dw, dh);
+  ctx.restore();
+  ctx.save(); rr(bx + shakeX, by + shakeY, bw, bh, rad); ctx.lineWidth = 6; ctx.strokeStyle = border; ctx.stroke(); ctx.restore();
+}
+
+/**
+ * 2.5D Layered Parallax Stage: draws background slower & moves isolated foreground independently (bob/sway/zoom).
+ */
+export function drawLayers(bgImg, fgImg, { mode = 'card', zoom = 1, bgZoom = null, fgZoom = null, panX = 0, panY = 0, fgX = 0, fgY = 0, bob = 0, tilt = 0, shakeX = 0, shakeY = 0, bg = C.bg, border = '#DED7C8', scrim = true } = {}) {
+  if (!bgImg || !fgImg) return drawStage(bgImg || fgImg, { mode, zoom, panX, panY, shakeX, shakeY, bg, border, scrim });
+  fillAll(bg);
+  const bz = bgZoom ?? (1 + (zoom - 1) * 0.55);
+  const fz = fgZoom ?? (1 + (zoom - 1) * 1.15);
+  const drawPair = (ox, oy, w, h) => {
+    const bBase = Math.max(w / bgImg.width, h / bgImg.height) * bz;
+    const bdw = bgImg.width * bBase, bdh = bgImg.height * bBase;
+    ctx.drawImage(bgImg, ox + (w - bdw) / 2 + panX * 0.55 + shakeX, oy + (h - bdh) / 2 + panY * 0.55 + shakeY, bdw, bdh);
+    const fBase = Math.max(w / fgImg.width, h / fgImg.height) * fz;
+    const fdw = fgImg.width * fBase, fdh = fgImg.height * fBase;
+    ctx.save();
+    ctx.translate(ox + w / 2 + panX * 1.15 + fgX + shakeX, oy + h / 2 + panY * 1.15 + fgY + bob + shakeY);
+    if (tilt) ctx.rotate(tilt);
+    ctx.drawImage(fgImg, -fdw / 2, -fdh / 2, fdw, fdh);
+    ctx.restore();
+  };
+  if (mode === 'full') {
+    drawPair(0, 0, W, H);
+    if (scrim) {
+      const gt = ctx.createLinearGradient(0, 0, 0, 290);
+      gt.addColorStop(0, 'rgba(20, 22, 30, 0.72)'); gt.addColorStop(1, 'rgba(20, 22, 30, 0)');
+      ctx.fillStyle = gt; ctx.fillRect(-100, -100, W + 200, 390);
+      const gb = ctx.createLinearGradient(0, 1340, 0, H);
+      gb.addColorStop(0, 'rgba(20, 22, 30, 0)'); gb.addColorStop(1, 'rgba(20, 22, 30, 0.68)');
+      ctx.fillStyle = gb; ctx.fillRect(-100, 1340, W + 200, H - 1240);
+    }
+    return;
+  }
+  const bx = 24, by = 246, bw = 1032, bh = 1020, rad = 34;
+  ctx.save(); rr(bx + shakeX, by + shakeY, bw, bh, rad); ctx.fillStyle = bg; ctx.fill(); ctx.clip();
+  drawPair(bx, by, bw, bh);
   ctx.restore();
   ctx.save(); rr(bx + shakeX, by + shakeY, bw, bh, rad); ctx.lineWidth = 6; ctx.strokeStyle = border; ctx.stroke(); ctx.restore();
 }
@@ -458,4 +497,80 @@ export function ctaBadges(x, y, s = 1, p = 1) {
   ctx.font = '700 40px "Segoe UI", Tahoma, Arial, sans-serif';
   ctx.fillStyle = C.ink; ctx.fillText('تابعنا', 175, -2);
   ctx.direction = 'ltr'; ctx.restore();
+}
+
+/** animated curve line-chart card (e.g. dopamine spike, effort drop, habit compounding) */
+export function lineChart(x, y, w, h, pts = [0.15, 0.28, 0.72, 0.96, 0.22], pct = 1, label = '', col = C.cyan) {
+  ctx.save(); ctx.translate(x, y);
+  rr(-w / 2, -h / 2, w, h, 26); ctx.fillStyle = 'rgba(255,255,255,0.94)'; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = C.ink; ctx.stroke();
+  const px0 = -w / 2 + 34, px1 = w / 2 - 34, py0 = h / 2 - 36, py1 = -h / 2 + (label ? 66 : 36);
+  const pw = px1 - px0, ph = py0 - py1;
+  ctx.beginPath();
+  pts.forEach((v, i) => {
+    const px = px0 + pw * (i / Math.max(1, pts.length - 1));
+    const py = py0 - ph * clamp(v);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  });
+  ctx.save(); ctx.beginPath();
+  ctx.rect(px0 - 10, py1 - 15, (pw + 20) * clamp(pct), ph + 30);
+  ctx.clip();
+  ctx.beginPath();
+  pts.forEach((v, i) => {
+    const px = px0 + pw * (i / Math.max(1, pts.length - 1)), py = py0 - ph * clamp(v);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  });
+  ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.stroke();
+  ctx.restore();
+  if (pct > 0.02) {
+    const f = clamp(pct) * (pts.length - 1), k = Math.min(pts.length - 2, Math.floor(f)), t = f - k;
+    const tx = px0 + pw * (f / Math.max(1, pts.length - 1));
+    const ty = py0 - ph * lerp(pts[k], pts[k + 1], t);
+    circle(tx, ty, 13, C.yellow); ctx.lineWidth = 5; ctx.strokeStyle = C.ink; ctx.stroke();
+  }
+  if (label) {
+    ctx.font = '700 32px "Segoe UI", Tahoma, Arial, sans-serif'; ctx.direction = 'rtl'; ctx.fillStyle = C.ink;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, 0, -h / 2 + 32); ctx.direction = 'ltr';
+  }
+  ctx.restore();
+}
+
+/** pop-in notification / reminder card */
+export function notifCard(x, y, w, title, body, p = 1, badge = '⏰', col = C.shirt) {
+  if (p <= 0) return;
+  const h = 128;
+  ctx.save(); ctx.translate(x, y); ctx.scale(p, p);
+  rr(-w / 2, -h / 2, w, h, 26); ctx.fillStyle = C.white; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = C.ink; ctx.stroke();
+  circle(-w / 2 + 64, 0, 38, col);
+  ctx.font = '700 38px "Segoe UI Emoji", "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(badge, -w / 2 + 64, 2);
+  ctx.direction = 'rtl'; ctx.textAlign = 'right';
+  ctx.font = '700 34px "Segoe UI", Tahoma, Arial, sans-serif'; ctx.fillStyle = C.ink; ctx.fillText(title, w / 2 - 28, -22, w - 135);
+  ctx.font = '600 28px "Segoe UI", Tahoma, Arial, sans-serif'; ctx.fillStyle = '#4B5563'; ctx.fillText(body, w / 2 - 28, 22, w - 135);
+  ctx.direction = 'ltr'; ctx.restore();
+}
+
+/** counting numeric stat with heavy outline */
+export function counterNum(x, y, target, suffix = '%', size = 120, col = C.yellow, p = 1) {
+  const txt = `${Math.round(target * clamp(p))}${suffix}`;
+  ctx.save(); ctx.translate(x, y);
+  ctx.font = `900 ${size}px Inter, "Segoe UI", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.lineWidth = 24; ctx.strokeStyle = C.ink; ctx.strokeText(txt, 0, 6); ctx.strokeText(txt, 0, 0);
+  ctx.fillStyle = col; ctx.fillText(txt, 0, 0);
+  ctx.restore();
+}
+
+/** wipe/iris/flash scene transition overlay */
+export function transitionWipe(p, type = 'flash', col = C.white) {
+  if (p <= 0 || p >= 1) return;
+  ctx.save();
+  if (type === 'flash') {
+    ctx.globalAlpha = (1 - p) * 0.55; ctx.fillStyle = col; ctx.fillRect(0, 0, W, H);
+  } else if (type === 'slideL') {
+    ctx.fillStyle = col; ctx.fillRect(-W * p, 0, W, H);
+  } else if (type === 'slideR') {
+    ctx.fillStyle = col; ctx.fillRect(W * p, 0, W, H);
+  } else if (type === 'iris') {
+    ctx.globalAlpha = (1 - p); ctx.fillStyle = col;
+    ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(W / 2, H / 2, p * 1200, 0, TAU, true); ctx.fill();
+  }
+  ctx.restore();
 }

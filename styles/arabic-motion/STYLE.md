@@ -11,7 +11,10 @@ Modern hybrid 2D animation for Arabic/Egyptian Reels, TikTok, and YouTube Shorts
   - Isolate foreign names (e.g., `"بتاع ميل روبنز:"`) in their own line before rapid `"عدّ.. خمسة، أربعة، تلاتة، اتنين، واحد!"` countdowns.
   - Fix single bad lines by generating takes (`review/takes/*.wav`), auditioning them, and RMS-splicing them into `data/narration.wav` + `data/lines.json` instead of regenerating working lines.
 - **Emotional control:** set `"exaggeration": 0.55` globally and override per-line (`0.48` for calm explanation, `0.68–0.75` for hooks, shock, or `5-4-3-2-1` countdowns).
-- **Zero-shot Voice Cloning:** set `"ref_audio": "path/to/10s_voice.wav"` in `script.json` (globally or per-line) to clone the user's own Egyptian voice.
+- **Zero-shot Voice Cloning:** run `scripts/py scripts/save_voice.py recording.m4a myname` and use `"voice": "clone:myname"` (or set `"ref_audio": "path/to/10s_voice.wav"`).
+- **Automated Single-Line Fix:** use `scripts/py scripts/voice.py <project> --fix-lines 6,11` + optional per-line `"tts"` field so captions stay clean while Chatterbox speaks phonetic Arabic (`phonetics_ar.py` runs automatically).
+- **2.5D Layered Parallax & Motion Kit (`kit.js`):** split hero cutouts (`scripts/py scripts/layer_split.py <project> --keys 4`) and animate independently with `K.drawLayers(assets['4_bg'], assets['4_fg'], { bob, tilt })`. Supports `.mp4`/`.webm` video assets, `K.lineChart`, `K.notifCard`, `K.counterNum`, `K.transitionWipe`, plus `K.meterBar`, `K.physicsScale`, `K.countRing`, `K.ctaBadges`.
+- **Custom Foley SFX & Thumbnails:** place `.wav`/`.mp3` files in `sfx/<type>.wav` (or `~/.faceless-shorts/sfx/`) to override procedural SFX in `mix.py`; export cover thumbnails with `node tools/capture.mjs thumb renders/thumb.jpg`.
 - **Other Arabic options:** `"ar-EG-ShakirNeural"`, `"ar-EG-SalmaNeural"` (edge-tts), or `"piper:ar_JO-kareem-medium"` (offline CPU).
 - **Numbers:** always spell numbers as spoken in Egyptian Arabic (`"اتنين"`, `"خمسة، أربعة، تلاتة، اتنين، واحد"`).
 

@@ -24,7 +24,7 @@ export function buildCaptions(script) {
     const textWords = ln.text.split(/\s+/).filter(Boolean);
     const spoken = ws.length === textWords.length ? textWords : ws.map((w) => w.w);
     if (ln.caps) {
-      const nm = (w) => String(w).toLowerCase().replace(/[^a-z0-9']+/g, '');
+      const nm = (w) => String(w).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
       let from = 0;
       ln.caps.split('|').map((c) => c.trim()).filter(Boolean).forEach((c, j) => {
         const first = nm(c.split(/\s+/)[0]);
@@ -41,14 +41,16 @@ export const captionList = () => caps.map((c) => ({ ...c, words: [{ txt: c.text 
 
 /** draw one caption text at x, y (also used by the style sheet) */
 export function captionText(text, x = 540, y = CAP.y, sc = 1) {
+  const rtl = /[\u0600-\u06FF]/.test(String(text));
   const size = CAP.size;
-  ctx.save(); ctx.font = `900 ${size}px Inter`; ctx.letterSpacing = '0px';
+  ctx.save(); ctx.font = rtl ? `700 ${size}px "Segoe UI", Tahoma, Arial, sans-serif` : `900 ${size}px Inter`;
+  ctx.direction = rtl ? 'rtl' : 'ltr'; ctx.letterSpacing = '0px';
   const fit = Math.min(1, CAP.maxW / ctx.measureText(text).width);
   ctx.translate(x, y); ctx.scale(sc * fit, sc * fit); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillText(text, 3, 9);
   ctx.lineWidth = 15; ctx.strokeStyle = '#0B0B10'; ctx.strokeText(text, 0, 0);
   ctx.fillStyle = '#FFFFFF'; ctx.fillText(text, 0, 0);
-  ctx.restore();
+  ctx.direction = 'ltr'; ctx.restore();
 }
 export function drawCaption(t) {
   const c = caps.find((c) => t >= c.s && t < c.e); if (!c) return;

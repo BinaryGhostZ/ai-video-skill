@@ -143,10 +143,15 @@ export function slip(text, x, y, sc = 1, rot = -0.03, size = 54) { if (sc <= 0) 
 export const CAPLOOK = { font: `700 88px ${SERIF}`, y: 1640, maxW: 940, fg: P.ink, hi: P.crimson };
 /** caption on a torn paper strip */
 export function captionStrip(words, x, y, sc = 1, look = CAPLOOK) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.font = look.font; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  const sp = 24, ws = words.map((w) => ctx.measureText(w.txt).width), tw = ws.reduce((a, b) => a + b, 0) + sp * (words.length - 1), hw = tw / 2 + 50;
+  const rtl = words.some((w) => /[\u0600-\u06FF]/.test(w.txt));
+  ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+  ctx.font = rtl ? '700 84px "Segoe UI", Tahoma, Arial, sans-serif' : look.font;
+  ctx.direction = rtl ? 'rtl' : 'ltr'; ctx.letterSpacing = '0px';
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  const vis = rtl ? words.slice().reverse() : words;
+  const sp = rtl ? 28 : 24, ws = vis.map((w) => ctx.measureText(w.txt).width), tw = ws.reduce((a, b) => a + b, 0) + sp * (vis.length - 1), hw = tw / 2 + 50;
   const fit = Math.min(1, (look.maxW || 960) / (tw + 100)); ctx.scale(fit, fit);
   cut(() => { ctx.beginPath(); ctx.moveTo(-hw, -70); for (let x = -hw; x <= hw; x += 24) ctx.lineTo(x, -70 + (rnd(x) - 0.5) * 12); for (let x = hw; x >= -hw; x -= 24) ctx.lineTo(x, 70 + (rnd(x + 7) - 0.5) * 12); ctx.closePath(); }, '#F3E9D2', { shadow: 0.8, edge: 0 });
-  let cx = -tw / 2; words.forEach((w, i) => { ctx.fillStyle = w.hi ? look.hi : look.fg; ctx.fillText(w.txt, cx, 6); cx += ws[i] + sp; });
-  ctx.restore();
+  let cx = -tw / 2; vis.forEach((w, i) => { ctx.fillStyle = w.hi ? look.hi : look.fg; ctx.fillText(w.txt, cx, 6); cx += ws[i] + sp; });
+  ctx.direction = 'ltr'; ctx.restore();
 }
