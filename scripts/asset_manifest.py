@@ -8,15 +8,19 @@ import hashlib
 import json
 from pathlib import Path
 
-SCENE_TYPES = {
-    '1': 'Hero',
-    '2': 'Anatomy/Neural Macro',
-    '2_hero': 'Hero+Anatomy Overlay',
-    '3': 'Anatomy/Neural Macro',
-    '4': 'Anatomy/Neural Macro',
-    '4_hero': 'Hero+Anatomy Overlay',
-    '5': 'Hero',
-}
+SB_TYPES = {'hero': 'Hero', 'macro': 'Anatomy/Neural Macro', 'crop': 'Crop', 'graphic': 'Infographic'}
+
+
+def storyboard_info(P: Path):
+    """scene types + prompts from storyboard.json / assets/prompts.json (written by storyboard.py)"""
+    types, prompts = {}, {}
+    sb, pj = P / 'storyboard.json', P / 'assets' / 'prompts.json'
+    if sb.exists():
+        for sh in json.loads(sb.read_text(encoding='utf-8')).get('shots', []):
+            types[sh.get('id')] = SB_TYPES.get(sh.get('type'), 'Hero')
+    if pj.exists():
+        prompts = {k: v.get('prompt', '') for k, v in json.loads(pj.read_text(encoding='utf-8')).items()}
+    return types, prompts
 
 
 def sha256_short(p: Path) -> str:
@@ -30,7 +34,7 @@ def sha256_short(p: Path) -> str:
 def main():
     ap = argparse.ArgumentParser(description='Generate or update assets/manifest.json for a short project')
     ap.add_argument('project', help='Project directory')
-    ap.add_argument('--char-ref', default='assets/fekra_hero_ref.jpg', help='Character identity reference path')
+    ap.add_argument('--char-ref', default='assets/fekra_hero_3d_ref.jpg', help='Character identity reference path (match the video style)')
     ap.add_argument('--save-bg', action='store_true', help='Save [Environment] / _bg assets to ~/.faceless-shorts/bg_library for reuse')
     ap.add_argument('--list-bg', action='store_true', help='List reusable script-mood backgrounds in ~/.faceless-shorts/bg_library')
     args = ap.parse_args()
@@ -55,6 +59,7 @@ def main():
     existing = json.loads(man_path.read_text(encoding='utf-8')) if man_path.exists() else {}
     entries = existing.get('assets', {})
 
+    sb_types, sb_prompts = storyboard_info(P)
     primaries = [k for k in assets if not any(x in k for x in ('_fg', '_bg', '_depth', '_lp_'))]
     for k in primaries:
         rel = assets[k]
@@ -66,10 +71,10 @@ def main():
         entries[k] = {
             'path': rel,
             'sha256': sha256_short(p),
-            'scene_type': prev.get('scene_type') or SCENE_TYPES.get(k, 'Hero' if f'{k}_fg' in assets else 'Environment'),
+            'scene_type': sb_types.get(k) or prev.get('scene_type') or ('Hero' if f'{k}_fg' in assets else 'Environment'),
             'bg_mood': prev.get('bg_mood') or ('dark_neural' if 'brain' in p.name or 'spark' in p.name else 'warm_room' if 'calm' in p.name else 'script_driven'),
-            'character_ref': prev.get('character_ref') or (args.char_ref if ('hero' in p.name or f'{k}_fg' in assets) else None),
-            'prompt_hint': prev.get('prompt_hint', ''),
+            'character_ref': prev.get('character_ref') or (args.char_ref if (sb_types.get(k) == 'Hero' or 'hero' in p.name or f'{k}_fg' in assets) else None),
+            'prompt_hint': sb_prompts.get(k) or prev.get('prompt_hint', ''),
             'derived': {
                 'fg': assets.get(f'{k}_fg'),
                 'bg': assets.get(f'{k}_bg'),

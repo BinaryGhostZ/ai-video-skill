@@ -20,7 +20,7 @@ SRC="$SKILL/styles/$STYLE/example"
 [ -d "$SRC" ] || { echo "no style '$STYLE' ($USAGE)" >&2; exit 2; }
 DST="$PARENT/$NAME"
 [ -e "$DST" ] && { echo "$DST already exists: pick another name" >&2; exit 2; }
-mkdir -p "$PARENT"; cp -R "$SRC" "$DST"; mkdir -p "$DST/renders" "$DST/review" "$DST/assets"
+mkdir -p "$PARENT"; cp -R "$SRC" "$DST"; mkdir -p "$DST/renders" "$DST/review" "$DST/assets/raw"
 rm -f "$DST/data/narration.wav" "$DST/data/mix.wav"
 [ -f "$SKILL/assets/character.json" ] && cp "$SKILL/assets/character.json" "$DST/assets/character.json"
 [ -f "$SKILL/assets/fekra_hero_ref.jpg" ] && cp "$SKILL/assets/fekra_hero_ref.jpg" "$DST/assets/fekra_hero_ref.jpg"
