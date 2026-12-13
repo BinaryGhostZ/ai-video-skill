@@ -89,14 +89,17 @@ def alarm(d=2.0, **_):
 def inhale(d=1.0, **_):
     n = bp(noise(d), 300, 2600); k = np.linspace(0, 1, len(n)); e = np.sin(np.pi * np.minimum(1, k * 1.15)) ** 1.5 * (0.6 + 0.4 * k)
     return n / (np.abs(n).max() + 1e-9) * e * 0.5
+def ding(**_):
+    d = 0.65; t = tt(d)
+    return lp((np.sin(2 * np.pi * 1046.5 * t) + 0.35 * np.sin(2 * np.pi * 2093 * t)) * env(len(t), 0.003, 5), 4800) * 0.78
 def heartbeat(**_):
     one = lambda d, f: np.sin(2 * np.pi * f * tt(d)) * env(int(d * SR), 0.004, 7)
     x = np.concatenate([one(0.16, 58), np.zeros(int(0.09 * SR)), one(0.2, 52) * 0.75]); return lp(x, 300) * 1.0
 
 FX = dict(inhale=inhale, heartbeat=heartbeat, whoosh=whoosh, slide=slide, pop=pop, plop=plop, gulp=gulp, boing=boing, bubbles=bubbles, sizzle=sizzle,
-          sparkle=sparkle, thud=thud, slam=slam, tock=tock, zip=zip_, alarm=alarm)
-LEVEL = dict(inhale=-15, heartbeat=-8, whoosh=-17, slide=-19, pop=-14, plop=-15, gulp=-11, boing=-15, bubbles=-21, sizzle=-18, sparkle=-17,
-             thud=-11, slam=-9, tock=-18, zip=-14, alarm=-17)
+          sparkle=sparkle, thud=thud, slam=slam, tock=tock, zip=zip_, alarm=alarm, ding=ding)
+LEVEL = dict(inhale=-15, heartbeat=-7, whoosh=-14, slide=-17, pop=-11, plop=-13, gulp=-11, boing=-13, bubbles=-19, sizzle=-16, sparkle=-13,
+             thud=-9, slam=-8, tock=-16, zip=-10, alarm=-15, ding=-9)
 
 
 # ---------- the music bed: soft pad + plucked arpeggio, 100 BPM, I–vi–IV–V ----------
@@ -133,23 +136,42 @@ def music_tension():
     x = lp(x, 2200); fade = np.ones(N); fo = int(1.5 * SR); fade[-fo:] = np.linspace(1, 0, fo); fi = int(0.8 * SR); fade[:fi] *= np.linspace(0, 1, fi)
     return x / (np.abs(x).max() + 1e-9) * fade
 
+def music_mystery_to_calm():
+    """Starts with dark mysterious pulse + soft heartbeat sub, transitioning at calmAt into warm serene healing chords."""
+    calm_at = float(script.get('calmAt', DUR * 0.65))
+    mt = music_tension()
+    mb = music_bed()
+    t_arr = np.arange(N) / SR
+    blend = np.clip((t_arr - (calm_at - 0.8)) / 2.2, 0.0, 1.0)
+    blend = blend * blend * (3.0 - 2.0 * blend)
+    x = mt * (1.0 - blend) + mb * blend
+    return x / (np.abs(x).max() + 1e-9)
+
+
 def load_audio(f):
     out = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(f), '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
     a = np.frombuffer(out, dtype=np.float32).reshape(-1, 2).astype(np.float64); return a
 
 
 mix = np.zeros((N, 2))
-# voice
+# voice (with broadcast mastering for clear Arabic consonants)
 vf = P / 'data/narration.wav'
 voice = None
 if vf.exists():
     v = load_audio(vf)[:N]; voice = np.zeros((N, 2)); voice[:len(v)] = v
-    rms = np.sqrt(np.mean(voice ** 2) + 1e-12); voice *= db(-19) / rms
+    for ch_i in range(2):
+        ch = hp(voice[:, ch_i], 85)
+        ch += bp(ch, 140, 280) * 0.10
+        ch += bp(ch, 2200, 3800) * 0.16
+        ch -= bp(ch, 6000, 9500) * 0.22
+        voice[:, ch_i] = ch
+    voice = np.tanh(voice * 1.4) / 1.4
+    rms = np.sqrt(np.mean(voice ** 2) + 1e-12); voice *= db(-17.5) / rms
     mix += voice
 # music
 mus = script.get('music', 'bed')
 if mus and mus != 'none':
-    m = music_bed() if mus == 'bed' else music_tension() if mus == 'tension' else None
+    m = music_mystery_to_calm() if mus == 'mystery_to_calm' else music_bed() if mus == 'bed' else music_tension() if mus == 'tension' else None
     if m is None:
         a = load_audio(P / mus)[:N]; m = np.zeros(N); m[:len(a)] = a.mean(1); m /= np.abs(m).max() + 1e-9
     m = np.stack([m, m], 1) * db(-24 if voice is not None else -20)

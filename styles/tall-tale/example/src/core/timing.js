@@ -1,10 +1,10 @@
-// Timing: everything on screen is placed on the narration's clock.
+﻿// Timing: everything on screen is placed on the narration's clock.
 //   data/lines.json  { duration, lines: [{ i, text, start, end }] }   (voice.py, or estimate.py for captions-only)
 //   data/words.json  [{ w, line, s, e }]                                (words.py, or estimate.py)
-// L(i) = line i start · Le(i) = line i end · Wd(word, line) = start of the first word in that line matching
+// L(i) = line i start 路 Le(i) = line i end 路 Wd(word, line) = start of the first word in that line matching
 // the prefix (case/punctuation ignored; throws if it isn't there, so a rewritten script can't silently drift).
 export const T = { dur: 0, lines: [], words: [] };
-const norm = (w) => String(w).toLowerCase().replace(/[^a-z0-9']+/g, '');
+const norm = (w) => String(w).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 
 export async function loadTiming() {
   const get = async (f) => { const r = await fetch(f, { cache: 'no-store' }); if (!r.ok) throw new Error(`missing ${f}: run voice.py + words.py (or estimate.py)`); return r.json(); };

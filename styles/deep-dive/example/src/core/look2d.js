@@ -13,15 +13,25 @@ export function caption(words, x, y, sc = 1, look = CAPLOOK) {
 export function label(text, x, y, tx, ty, sc = 1) {
   if (sc <= 0) return; ctx.save(); ctx.globalAlpha = Math.min(1, sc);
   ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(tx, ty); ctx.stroke(); ctx.beginPath(); ctx.arc(tx, ty, 9, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
-  ctx.translate(x, y); ctx.scale(sc, sc); ctx.font = '800 54px Inter'; const w = ctx.measureText(text).width + 50;
-  ctx.fillStyle = 'rgba(15,18,24,0.82)'; ctx.beginPath(); ctx.roundRect(-w / 2, -44, w, 88, 44); ctx.fill(); ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 0, 3);
-  ctx.restore();
+  const rtl = /[\u0600-\u06FF]/.test(String(text));
+  ctx.translate(x, y); ctx.scale(sc, sc);
+  ctx.font = rtl ? '700 46px "Segoe UI", Tahoma, Arial, sans-serif' : '800 54px Inter';
+  ctx.direction = rtl ? 'rtl' : 'ltr'; ctx.letterSpacing = '0px';
+  const w = ctx.measureText(text).width + 56;
+  ctx.fillStyle = 'rgba(15,18,24,0.85)'; ctx.beginPath(); ctx.roundRect(-w / 2, -44, w, 88, 44); ctx.fill();
+  ctx.strokeStyle = '#4FD1E8'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 0, 3);
+  ctx.direction = 'ltr'; ctx.restore();
 }
 /** rounded info pill (counters, short facts). col = accent colour of the text */
-export function pill(text, x, y, sc = 1, col = '#FFFFFF', bg = 'rgba(12,14,20,0.8)', size = 60) {
-  if (sc <= 0) return; ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.font = `900 ${size}px Inter`;
-  const w = ctx.measureText(text).width + size * 1.2; ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(-w / 2, -size * 0.85, w, size * 1.7, size * 0.85); ctx.fill();
-  ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 0, size * 0.06); ctx.restore();
+export function pill(text, x, y, sc = 1, col = '#FFFFFF', bg = 'rgba(12,14,20,0.85)', size = 56) {
+  if (sc <= 0) return; ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+  const rtl = /[\u0600-\u06FF]/.test(String(text));
+  ctx.font = rtl ? `700 ${size}px "Segoe UI", Tahoma, Arial, sans-serif` : `900 ${size}px Inter`;
+  ctx.direction = rtl ? 'rtl' : 'ltr'; ctx.letterSpacing = '0px';
+  const w = ctx.measureText(text).width + size * 1.4; ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(-w / 2, -size * 0.85, w, size * 1.7, size * 0.85); ctx.fill();
+  ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 0, size * 0.06);
+  ctx.direction = 'ltr'; ctx.restore();
 }
 /** red warning triangle with "!" */
 export function warning(x, y, s) {
