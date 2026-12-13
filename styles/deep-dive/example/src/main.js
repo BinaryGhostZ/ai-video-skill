@@ -9,7 +9,16 @@ import { buildShots } from './shots.js';
 
 const cv = document.getElementById('cv'), GL = document.getElementById('gl');
 setCtx(cv.getContext('2d'));
-const OP = (window.OP = { ready: false });
+const OP = (window.OP = { ready: false, assets: {} });
+
+function loadImage(src) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = () => rej(new Error(`failed to load ${src}`));
+    img.src = src;
+  });
+}
 
 function draw(t) {
   t = clamp(t, 0, T.dur - 1e-4);
@@ -28,11 +37,14 @@ function draw(t) {
   try {
     await document.fonts.load('900 100px Inter'); await document.fonts.load('800 100px Inter');
     const script = await (await fetch('script.json', { cache: 'no-store' })).json();
+    if (script.assets) {
+      await Promise.all(Object.entries(script.assets).map(async ([k, p]) => { OP.assets[k] = await loadImage(p); }));
+    }
     await loadTiming();
     buildCaptions(script);
     GL.width = Math.round(1080 * RES); GL.height = Math.round(1920 * RES);
     const E = makeEngine(GL, { w: GL.width, h: GL.height, samples: AA });
-    const { shots, cues } = buildShots(E);
+    const { shots, cues } = buildShots(E, OP.assets);
     shots.sort((a, b) => a.at - b.at);
     OP._shots = shots; OP.script = script;
     OP.duration = () => T.dur;
