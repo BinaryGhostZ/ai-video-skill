@@ -144,7 +144,7 @@ export const CAPLOOK = { font: `700 86px ${MONO}`, y: 1560, maxW: 940, fg: P.cre
 export function captionMono(words, x, y, sc = 1, look = CAPLOOK) {
   const rtl = words.some((w) => /[\u0600-\u06FF]/.test(w.txt));
   ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
-  ctx.font = rtl ? '700 84px "Segoe UI", Tahoma, Arial, sans-serif' : look.font;
+  ctx.font = rtl ? '700 84px Cairo, "Segoe UI", Tahoma, Arial, sans-serif' : look.font;
   ctx.direction = rtl ? 'rtl' : 'ltr'; ctx.letterSpacing = '0px';
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   const vis = rtl ? words.slice().reverse() : words;

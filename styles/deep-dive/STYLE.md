@@ -1,5 +1,7 @@
 # Deep Dive 3D: stylized 3D "What happens if…?" explainers, 9:16 (the flagship)
 
+**Hero:** required for AI-image videos (storyboard + depth3d); the procedural `Human` only for offline/zero-asset builds
+
 Real 3D, rendered in the browser with three.js: sculpted stylized people in warm sunlit sets, glowing x-ray cutaways,
 camera journeys through blood vessels, shallow focus, a camera that never stops moving. Curious, shocking, satisfying.
 Example: `example/` = **WHAT HAPPENS IF YOU HOLD YOUR BREATH?** (37 s, 11 shots). Style sheet: `style-sheet.png`

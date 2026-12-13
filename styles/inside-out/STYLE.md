@@ -1,5 +1,7 @@
 # Inside Out: flat 2D "What happens if…?" shorts, 9:16
 
+**Hero:** optional (its own flat hero by default; the channel Hero if the channel asks for it)
+
 Curious, slightly shocking, satisfying. A simple flat hero, x-ray cutaways into the body, organs and props as clean
 vector shapes, bold 1-3 word captions with one yellow word, and a cut every 1-3 seconds with the camera always moving.
 Example to study and copy: `example/` = **WHAT IF YOU SWALLOW GUM?** (30 s, 11 shots). Style sheet: `style-sheet.png`.

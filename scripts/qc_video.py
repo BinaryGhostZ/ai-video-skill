@@ -68,17 +68,19 @@ def write_publish_pack(project: Path, script: dict, info: dict) -> Path:
     """renders/publish.md from script.json "publish": {"titles": [3], "description": str, "hashtags": [...],
     "playlist": str}. Anything missing is marked TODO: titles are written for THIS video, never from a template."""
     pub_cfg = script.get('publish') or {}
+    chan_p = Path(__file__).resolve().parent.parent / 'assets' / 'channel.json'
+    chan = (json.loads(chan_p.read_text(encoding='utf-8')).get('publish') or {}) if chan_p.exists() else {}
     title = script.get('title', project.name)
     lines = [ln['text'].strip() for ln in script.get('lines', []) if ln.get('text')]
     titles = (pub_cfg.get('titles') or [title])[:3]
     while len(titles) < 3:
         titles.append('TODO: another title for this video (a different angle on the hook)')
-    tags = pub_cfg.get('hashtags') or ['#فكرة', 'TODO: 4-6 topic hashtags']
+    tags = pub_cfg.get('hashtags') or (chan.get('hashtags_base') or []) + ['TODO: 3-4 hashtags for this topic']
     desc = pub_cfg.get('description') or (lines[0] if lines else title)
     md = [f'# Publishing Pack — {title}', '', '## Title options']
     md += [f'{k}. {t}' for k, t in enumerate(titles, 1)]
     md += ['', '## Description', desc, '', ' '.join(tags), '',
-           '## Playlist', pub_cfg.get('playlist', 'TODO: which series/playlist this belongs to'), '',
+           '## Playlist', pub_cfg.get('playlist') or ('TODO: one of ' + ' · '.join(chan.get('playlists', []))), '',
            '## Render specs', f"- Resolution: {info.get('resolution', '?')}", f"- Duration: {info.get('duration_s', '?')} s",
            f"- File size: {info.get('size_mb', '?')} MB", '', '## Narration', *lines]
     if script.get('sources'):
@@ -115,6 +117,20 @@ def check_pacing(mp4: Path, dur: float, max_hold: float = 5.0, warn_hold: float 
     return errs
 
 
+def check_sources(script: dict) -> list[str]:
+    """every fact needs a checkable source: at least one link, no placeholders"""
+    import re
+    src = [str(x) for x in script.get('sources', [])]
+    urls = [x for x in src if re.search(r'https?://\S+\.\S+|doi:\s*10\.|\b10\.\d{4,}/', x, re.I)]   # a link or a DOI
+    bad = [x for x in src if re.search(r'example|showcase|todo|tbd|placeholder', x, re.I)]
+    errs = []
+    if not urls:
+        errs.append('script.json "sources" has no link: add the studies/articles behind the facts (a URL or DOI each)')
+    for x in bad:
+        errs.append(f'placeholder source: "{x}"')
+    return errs
+
+
 def check_assets(project: Path, script: dict) -> list[str]:
     """the source images: a wide image in a 9:16 video leaves half the screen empty"""
     errs = []
@@ -147,6 +163,7 @@ def main():
     m_errs, info = check_mp4(mp4)
     errs.extend(m_errs)
     errs.extend(check_assets(P, S))
+    errs.extend(check_sources(S))
     if info.get('duration_s'):
         errs.extend(check_pacing(mp4, float(info['duration_s'])))
 
