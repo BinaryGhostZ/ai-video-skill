@@ -1,5 +1,7 @@
 # Night File 3D: unsolved mysteries and true crime, 9:16
 
+**Hero:** none (faceless witnesses and a red subject by design)
+
 Quiet, uneasy, investigative. Dark 3D places with ONE light source, faceless people: witnesses are near-black with a
 thin red rim light, the person the story is about glows solid red. Typewriter dates and captions, evidence inserts
 (case files, tickets, polaroids, red circles), film grain, slow camera.

@@ -1,5 +1,7 @@
 # Tall Tale 3D: funny true stories, 9:16
 
+**Hero:** none (its own flat cartoon cast in a 3D town)
+
 Playful, clever, a little cheeky. Flat 2D cartoon people (thick ink outlines, big round white heads, bean bodies, stick
 limbs) acting inside a sunny, saturated 3D world: small-town streets, wallpapered shops, meadows, trains. The camera moves
 in every shot, faces react on every beat, captions come one word at a time.

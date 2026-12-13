@@ -38,7 +38,7 @@ export function fillAll(color) { ctx.fillStyle = color; ctx.fillRect(-300, -300,
 export function bigText(text, x, y, size, fill = C.white, rot = 0, sc = 1) {
   const rtl = /[\u0600-\u06FF]/.test(String(text));
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc, sc);
-  ctx.font = `${rtl ? 700 : 900} ${size}px ${rtl ? '"Segoe UI", Tahoma, Arial, sans-serif' : 'Inter'}`;
+  ctx.font = `${rtl ? 700 : 900} ${size}px ${rtl ? 'Cairo, "Segoe UI", Tahoma, Arial, sans-serif' : 'Inter'}`;
   ctx.direction = rtl ? 'rtl' : 'ltr'; ctx.letterSpacing = '0px';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   ctx.lineWidth = size * 0.2; ctx.strokeStyle = C.ink; ctx.strokeText(text, 0, 0); ctx.fillStyle = fill; ctx.fillText(text, 0, 0);

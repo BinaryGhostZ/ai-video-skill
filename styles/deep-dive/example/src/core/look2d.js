@@ -15,7 +15,7 @@ export function label(text, x, y, tx, ty, sc = 1) {
   ctx.strokeStyle = 'rgba(255,255,255,0.68)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(tx, ty); ctx.stroke(); ctx.beginPath(); ctx.arc(tx, ty, 6, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
   const rtl = /[\u0600-\u06FF]/.test(String(text));
   ctx.translate(x, y); ctx.scale(sc, sc);
-  ctx.font = rtl ? '700 44px "Segoe UI", Tahoma, Arial, sans-serif' : '800 52px Inter';
+  ctx.font = rtl ? '700 44px Cairo, "Segoe UI", Tahoma, Arial, sans-serif' : '800 52px Inter';
   ctx.direction = rtl ? 'rtl' : 'ltr'; ctx.letterSpacing = '0px';
   const w = ctx.measureText(text).width + 52;
   ctx.fillStyle = 'rgba(15,18,24,0.80)'; ctx.beginPath(); ctx.roundRect(-w / 2, -40, w, 80, 40); ctx.fill();
@@ -27,7 +27,7 @@ export function label(text, x, y, tx, ty, sc = 1) {
 export function pill(text, x, y, sc = 1, col = '#FFFFFF', bg = 'rgba(12,14,20,0.78)', size = 54) {
   if (sc <= 0) return; ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
   const rtl = /[\u0600-\u06FF]/.test(String(text));
-  ctx.font = rtl ? `700 ${size}px "Segoe UI", Tahoma, Arial, sans-serif` : `900 ${size}px Inter`;
+  ctx.font = rtl ? `700 ${size}px Cairo, "Segoe UI", Tahoma, Arial, sans-serif` : `900 ${size}px Inter`;
   ctx.direction = rtl ? 'rtl' : 'ltr'; ctx.letterSpacing = '0px';
   const w = ctx.measureText(text).width + size * 1.4; ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(-w / 2, -size * 0.85, w, size * 1.7, size * 0.85); ctx.fill();
   ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 0, size * 0.06);

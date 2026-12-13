@@ -1,5 +1,7 @@
 # Paper Atlas: history told in cut paper, 9:16
 
+**Hero:** none (period figures in cut paper)
+
 Storybook, curious, grand. Every shape is cut paper on aged parchment (a light paper edge and a soft drop shadow),
 maps with crimson routes, gold date ribbons, wax seals, simple period figures, captions on torn paper strips.
 Example: `example/` = **HOW ONE BAKERY BURNED DOWN LONDON** (1666; 41 s, 10 shots). Sheet: `style-sheet.png`.

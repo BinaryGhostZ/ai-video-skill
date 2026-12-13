@@ -1,5 +1,7 @@
 # Arabic Motion Pro: Egyptian & Arabic Reels/Shorts, 9:16
 
+**Hero:** required (the channel Hero in every scene with a person; anatomy drawn on him)
+
 Modern hybrid 2D animation for Arabic/Egyptian Reels, TikTok, and YouTube Shorts. Supports **both** pure code motion graphics AND AI-generated illustrations (e.g. Nano Pro `assets/scene*.jpg` in 9:16 full-bleed or 4:3 framed stage) with Ken Burns motion, kinetic RTL Arabic captions, authentic Egyptian Chatterbox voice, and dynamic scene-reactive music.
 - **Strict Character Lock:** When using the channel's Hero, pass [`assets/fekra_hero_ref.jpg`](../../assets/fekra_hero_ref.jpg) (`assets/character.json` 2D style) to EVERY scene prompt—keep consistent 2D linework/clothing across all shots, show anatomy overlays on the Hero rather than strangers, and never introduce secondary characters unless scripted.
 

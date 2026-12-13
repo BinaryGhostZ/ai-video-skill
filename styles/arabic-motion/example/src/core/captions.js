@@ -45,7 +45,7 @@ export const captionList = () => caps;
 export function drawCaption(t) {
   const c = caps.find((c) => t >= c.s && t < c.e); if (!c) return;
   const lt = t - c.s, rtl = !!c.rtl, size = rtl ? CAP.size : 146;
-  ctx.font = `${rtl ? 700 : 900} ${size}px ${rtl ? '"Segoe UI", Tahoma, Arial, sans-serif' : 'Inter'}`;
+  ctx.font = `${rtl ? 700 : 900} ${size}px ${rtl ? 'Cairo, "Segoe UI", Tahoma, Arial, sans-serif' : 'Inter'}`;
   ctx.letterSpacing = rtl ? '0px' : '-2px';
   const sp = size * (rtl ? 0.34 : 0.26);
   c.words.forEach((w) => (w.w = ctx.measureText(w.txt).width));

@@ -115,9 +115,17 @@ else {
       const vcodec = hasNvenc
         ? ['-c:v', 'h264_nvenc', '-preset', 'p5', '-cq', flags.has('--draft') ? '30' : '23', '-pix_fmt', 'yuv420p']
         : ['-c:v', 'libx264', '-preset', flags.has('--draft') ? 'ultrafast' : 'veryfast', '-crf', flags.has('--draft') ? '28' : '18', '-pix_fmt', 'yuv420p'];
+      // loudness: two-pass EBU R128 to LUFS (default -14, what YouTube plays at) so every video is equally loud
+      let af = [];
+      if (hasMix && process.env.LUFS !== 'off') {
+        const I = process.env.LUFS || '-14', ln = `loudnorm=I=${I}:TP=-1.5:LRA=11`;
+        const m = spawnSync('ffmpeg', ['-hide_banner', '-ss', String(a0), '-t', String(a1 - a0), '-i', mix, '-af', ln + ':print_format=json', '-f', 'null', '-'], { encoding: 'utf8' });
+        const j = JSON.parse((m.stderr.match(/\{[^{}]*"input_i"[^{}]*\}/) || ['null'])[0]);
+        if (j) af = ['-af', `${ln}:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true,aresample=48000`];
+      }
       const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-',
         ...(hasMix ? ['-ss', String(a0), '-t', String(a1 - a0), '-i', mix] : ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo']), '-map', '0:v', '-map', '1:a',
-        ...vcodec, '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
+        ...vcodec, ...af, '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
       const t0 = Date.now();
       for (let i = 0; i < n; i++) {
         const b = jpg(await P.ev(FRAME(a0 + i / FPS, flags.has('--draft') ? 0.8 : 0.93)));
