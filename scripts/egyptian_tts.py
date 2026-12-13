@@ -130,9 +130,9 @@ def main():
 
     def speech_text(ln):
         if ln.get('tts'):
-            return str(ln['tts']).strip()
+            return re.sub(r'\.{2,}\s*$', '.', str(ln['tts']).strip()).replace('،،', '،')
         txt = str(ln['text']).strip()
-        return normalize_egyptian_tts(txt, phonetic_map) if use_phonetics else txt
+        return normalize_egyptian_tts(txt, phonetic_map, project_dir=P) if use_phonetics else txt
 
     def say(text, exag=None, cfg=None, temp=None, ref_p=None, seed=None, spd=None):
         base_seed = int(seed if seed is not None else S.get('seed', 101)) + args.seed_offset

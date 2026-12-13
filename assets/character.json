@@ -1,0 +1,39 @@
+{
+  "hero_id": "fekra_hero",
+  "channel": "قناة فكرة (Fekra)",
+  "reference_images": [
+    "assets/fekra_hero_ref.jpg"
+  ],
+  "identity": {
+    "age": "around 22 years old",
+    "hair": "tousled wavy dark brown hair with natural volume",
+    "face": "warm expressive large dark eyes, playful dark eyebrows, light freckles across nose and cheeks, clean youthful features",
+    "clothing": "deep teal hoodie (#188688) with white woven drawstrings and front kangaroo pocket, dark navy cuffed jogger pants, white sneakers with teal accents"
+  },
+  "color_palette": {
+    "hoodie_teal": "#188688",
+    "pain_crimson": "#FF2A3E",
+    "calm_cyan": "#38BDF8",
+    "highlight_gold": "#FACC15",
+    "dark_bg": "#030814"
+  },
+  "expressions": [
+    "nocturnal_excited",
+    "sleepy_groggy",
+    "chest_pain_distress",
+    "hesitant_worried",
+    "determined_action",
+    "calm_relief_writing"
+  ],
+  "allowed_variations": [
+    "2D illustrated storyboard style for arabic-motion",
+    "Pixar/Octane 3D rendered version keeping exact hair, freckles, teal #188688 hoodie, white drawstrings, and dark navy joggers",
+    "Translucent anatomical 3D cutaway overlaid INSIDE the hero's head or chest (showing glowing cortex/heart/ribcage while preserving hero face, hair, and teal hoodie)"
+  ],
+  "forbidden_changes": [
+    "NEVER replace the protagonist with blank stickmen, generic clay humanoids, or bald/unidentified strangers",
+    "NEVER swap the #188688 teal hoodie with arbitrary outfits unless explicitly specified in the script",
+    "NEVER use detached floating blank skeletons/heads for full-scene continuity—detached anatomical macros are restricted solely to brief closeup explainer cuts (<3.5s)",
+    "NEVER invent secondary characters unless explicitly written in script.lines"
+  ]
+}

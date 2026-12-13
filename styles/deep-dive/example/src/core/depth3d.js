@@ -238,7 +238,8 @@ export function buildDepth3DStage(E) {
         float dist = length(duv);
         float glow = exp(-(dist * dist) / max(0.002, uHotRadius * uHotRadius));
 
-        float redMask = clamp((c.r - max(c.g, c.b) * 1.18) * 3.0, 0.0, 1.0);
+        // Cool red glow localized strictly near hotspot so Hero warm skin tones stay natural
+        float redMask = clamp((c.r - max(c.g, c.b) * 1.18) * 3.0, 0.0, 1.0) * clamp(glow * 2.2, 0.0, 1.0);
         vec3 baseCol = mix(c.rgb * keyAccent, uCalmColor * (0.45 + 0.65 * glow + 0.18 * uPulse), redMask * uCalmBlend);
 
         vec3 tint = mix(uHotColor, uCalmColor, uCalmBlend);

@@ -179,12 +179,28 @@ if mus and mus != 'none':
         lev = np.abs(voice.mean(1)); lev = signal.lfilter([1 - 0.9995], [1, -0.9995], lev); lev /= lev.max() + 1e-9
         m *= (1 - 0.55 * np.clip(lev * 3, 0, 1))[:, None]
     mix += m
+def load_sfx_file(c_type):
+    """If <project>/sfx/<type>.wav or ~/.faceless-shorts/sfx/<type>.wav exists, load real Foley audio."""
+    import os
+    home = Path(os.environ.get('FACELESS_HOME', Path.home() / '.faceless-shorts'))
+    for ext in ('.wav', '.mp3', '.ogg'):
+        for cand in [P / 'sfx' / f'{c_type}{ext}', home / 'sfx' / f'{c_type}{ext}']:
+            if cand.exists():
+                raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(cand), '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
+                return np.frombuffer(raw, dtype=np.float32).astype(np.float64)
+    return None
+
+
 # effects
 for c in cj['cues']:
-    fn = FX.get(c['type'])
-    if not fn: print('unknown cue type, skipped:', c['type']); continue
-    x = fn(**({'d': c['dur']} if c.get('dur') else {}))
-    x = lp(x, 5000) * db(LEVEL[c['type']]) * c.get('gain', 1.0) / (np.abs(x).max() + 1e-9) * 0.9
+    custom = load_sfx_file(c['type'])
+    if custom is not None:
+        x = custom
+    else:
+        fn = FX.get(c['type'])
+        if not fn: print('unknown cue type, skipped:', c['type']); continue
+        x = fn(**({'d': c['dur']} if c.get('dur') else {}))
+    x = lp(x, 5000) * db(LEVEL.get(c['type'], -10)) * c.get('gain', 1.0) / (np.abs(x).max() + 1e-9) * 0.9
     i = int(c['t'] * SR); n = min(len(x), N - i)
     if n > 0 and i >= 0: pan = c.get('pan', 0.0); mix[i:i + n, 0] += x[:n] * (1 - max(0, pan)); mix[i:i + n, 1] += x[:n] * (1 + min(0, pan))
 # master: gentle soft-clip, peak -1 dBFS

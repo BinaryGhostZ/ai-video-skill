@@ -24,7 +24,7 @@ def main():
 
     imgs = sorted([p for p in assets_dir.iterdir()
                    if p.suffix.lower() in ('.jpg', '.jpeg', '.png', '.webp')
-                   and not p.stem.endswith(('_depth', '_bg', '_fg'))])
+                   and not p.stem.endswith(('_depth', '_bg', '_fg')) and '_lp_' not in p.stem])
     if not imgs:
         raise SystemExit('No scene images found in assets/')
 
