@@ -70,10 +70,21 @@ def main():
         heard_norm = norm_ar(heard)
         ratio = SequenceMatcher(None, exp_norm, heard_norm).ratio()
         cps = len(ln_sc['text']) / dur
-        status = 'OK' if (ratio >= args.min_score and peak > 0.05 and 3.5 <= cps <= 28.0) else 'WARN'
+        # Detect TTS attention stutter (immediately repeated content word/bigram not in expected text)
+        h_words = heard_norm.split()
+        e_words = exp_norm.split()
+        stutter = any(
+            len(h_words[k]) >= 3 and h_words[k] == h_words[k + 1] and h_words[k] not in [e_words[j] for j in range(len(e_words) - 1) if e_words[j] == e_words[j + 1]]
+            for k in range(len(h_words) - 1)
+        )
+        tail_extra = len(h_words) > len(e_words) + 2
+        # Word-level content recall: flag severe drops while allowing normal Egyptian Whisper ASR spelling variance
+        shortfall = [w for w in e_words if len(w) >= 4 and max((SequenceMatcher(None, w, hw).ratio() for hw in h_words), default=0.0) < 0.55]
+        status = 'OK' if (ratio >= args.min_score and not stutter and not tail_extra and len(shortfall) <= max(1, len(e_words) // 4) and peak > 0.05 and 3.5 <= cps <= 28.0) else 'WARN'
         if status != 'OK':
             bad.append(i)
-        print(f'  [{status:4s}] L{i:<2d} score={ratio:.2f} rate={cps:4.1f}ch/s dur={dur:4.2f}s')
+        extra = ' stutter' if stutter else (' tail_hallucination' if tail_extra else (f' miss={",".join(shortfall)}' if status != 'OK' and shortfall else ''))
+        print(f'  [{status:4s}] L{i:<2d} score={ratio:.2f} rate={cps:4.1f}ch/s dur={dur:4.2f}s{extra}')
         print(f'         expect: {ln_sc["text"]}')
         print(f'         heard : {heard or "(silence)"}')
 
