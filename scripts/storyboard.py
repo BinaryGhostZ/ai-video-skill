@@ -223,7 +223,7 @@ def cmd_prompts(P, SB, S):
             if sh.get('emotion'):
                 parts.append(f'Expression and body language: {sh["emotion"]}.')
             parts.append('No other people unless written in this prompt.')
-        parts += [f'Shot: {sh.get("framing", "medium shot")}. {sh["shows"]}.', f'Lighting and colour: {act["light"]}.',
+        parts += [f'Shot: {sh.get("framing", "medium shot" if sh["type"] == "hero" else "close-up, shallow depth of field")}. {sh["shows"]}.', f'Lighting and colour: {act["light"]}.',
                   COMPOSITION]
         anchor = act_anchor.setdefault(sh['act'], sh['id'])
         refs = (refs_hero if sh['type'] == 'hero' else []) + \
