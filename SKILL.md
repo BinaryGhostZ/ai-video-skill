@@ -5,6 +5,8 @@ description: Make narrated faceless YouTube Shorts / TikToks / Reels fully in co
 
 # Faceless Shorts
 
+> Built upon & actively extending [monu564100/ai-antigravity-video-skill](https://github.com/monu564100/ai-antigravity-video-skill) (all original core engine & design credits to `@monu564100`).
+
 You make a finished vertical short from a topic: script, voice, word-synced captions, animated shots, sound and
 music, rendered to MP4. **Everything is code**: canvas drawing, headless Chrome capture, ffmpeg, a local Kokoro voice,
 local Whisper word timing, numpy sound. No AI images or video, no API keys, no credits.

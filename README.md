@@ -1,5 +1,8 @@
 # AI Video Skill (Universal — Works with Any AI Model)
 
+> **Built on & Extending:** [monu564100/ai-antigravity-video-skill](https://github.com/monu564100/ai-antigravity-video-skill)  
+> Full credit for the original engine, core 6 visual styles, and foundational architecture belongs to [@monu564100](https://github.com/monu564100). We are actively developing and extending their project here with Egyptian/Arabic RTL & voice cloning (`eg-chatterbox`), Cinema 3D Depth Engine (`depth3d.js` + `Depth-Anything-V2`), GPU NVENC encoding, and universal AI agent compatibility.
+
 Narrated faceless shorts (YouTube Shorts, TikTok, Reels) made in code on your own computer: script, AI voice, word-synced kinetic captions, 2D/3D animation, sound effects, dynamic music, and GPU-accelerated MP4 rendering. Works across **Antigravity, Claude Code, OpenAI Codex, Cursor, Gemini CLI, and Windsurf**.
 
 ## Styles (`styles/<style>/` — All 7 Support English & Arabic RTL Captions + NVIDIA NVENC)
@@ -43,3 +46,7 @@ Narrated faceless shorts (YouTube Shorts, TikTok, Reels) made in code on your ow
 ## Prompt Examples
 - `"اعمل فيديو عربي بستايل arabic-motion بصوت eg-chatterbox وموسيقى dynamic عن: [الموضوع]"`
 - `"Make a Deep Dive 3D short: what happens if you crack your knuckles?"`
+
+## Credits & Upstream
+- **Original Author & Repository:** [@monu564100](https://github.com/monu564100) — [monu564100/ai-antigravity-video-skill](https://github.com/monu564100/ai-antigravity-video-skill)
+- This repo actively develops and expands on the upstream project while preserving full credit to its creator.
