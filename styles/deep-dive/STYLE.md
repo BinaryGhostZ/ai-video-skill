@@ -13,8 +13,7 @@ Example: `example/` = **WHAT HAPPENS IF YOU HOLD YOUR BREATH?** (37 s, 11 shots)
 - **Shallow focus always:** focus on the subject, soft background (`aperture` 0.003-0.006 in the real world).
 - **The camera always moves:** every shot pushes in, orbits or drifts (lerp the camera between two points over the shot).
 - **No gore.** Injury or danger is shown as x-ray, glow, red alarm colour or a warning sign, never wounds.
-- People: one sculpted body, many looks (`new Human({ skin, shirt, pants, shoes, hair, iris })`). Faces are calm and
-  readable; avoid hand close-ups (hands are simple mittens).
+- People & Cinema 3D Mode (Preferred for Hero & Anatomical Realism): Avoid coarse SDF clay dolls (`new Human(...)`) whenever realism or Brand Hero consistency (`assets/fekra_hero_ref.jpg`) is required. Instead, generate 9:16 Octane/Pixar 3D keyframes via `image-generator`, compute smoothed GPU depth maps with `depth_map.py` (`venv-eg` CUDA), and drive real `Three.js` `PerspectiveCamera` orbits, DOF, bloom, 3D particles, pulse rings, and shader color-shifts via `core/depth3d.js` (`buildDepth3DStage(E)`). Fallback procedural `Human` remains in `core/human.js` only for offline/zero-asset builds.
 - Captions: sentence case, 1-3 words, white with a dark outline, one yellow word (`src/core/captions.js`, y 1480).
   Labels: small dark pills with a leader line (`label()`), counters/facts as pills (`pill()`), `warning()` for danger.
 
@@ -28,6 +27,7 @@ Example: `example/` = **WHAT HAPPENS IF YOU HOLD YOUR BREATH?** (37 s, 11 shots)
 | file | gives you |
 |---|---|
 | `core/engine.js` | `makeEngine(canvas, { w, h, samples })` → `E.render(scene, cam, look)`: ACES tone, soft shadows, room environment light, depth of field, bloom, vignette + grain. `look = { focus, aperture, maxblur, bloom, bloomThreshold, exposure, vignette, grain, warm }`. `lightRig(scene, {...})`, `camera(fov)` |
+| `core/depth3d.js` | **Cinema 3D Depth Engine:** `buildDepth3DStage(E)` → `{ scene, mesh, ring, set(colImg, depthImg, { t, depthScale, pulse, hotUv, hotRadius, hotColor, calmBlend, particleCol, particleOpacity, ringExpand }) }`. Pairs GPU depth maps (`depth_map.py`) with Three.js displaced geometry, orbiting particles, shader healing transitions, and camera DOF/bloom |
 | `core/sdf.js` | sculpting: `sphere, ellipsoid, capsule, rbox, torus, smin/smax/ssub, noise3`, `mesh(sdf, bounds, step, colorFn)` (surface nets → smooth BufferGeometry with vertex colours). Use it for any new organ, prop or set piece so everything shares the soft clay look |
 | `core/human.js` | `new Human(look)`: `.group` (feet at y 0, faces +z), `.pose({ spine, head, shL, elL, shR, elR, hipL, knL, hipR, knR, lid, look })` (degrees; lid -0.4 wide … 1 closed), `.walk(phase, amt)`, `.setBodyMaterial(m)` (x-ray), `.parts[0]` = torso (scale it to breathe), `.spine` (attach insides), `.hips.position.y` (sit: 0.66 + hips 88°, knees 88°) |
 | `core/sets.js` | `kitchen(E)`, `xrayStage(E)`, `vessel(E)` (`.update(t, camZ, co2, dark)`), `xrayMaterial(color)`, `insides()` → `{ group, stomach, heart, lungs }` |
