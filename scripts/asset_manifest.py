@@ -31,7 +31,18 @@ def main():
     ap = argparse.ArgumentParser(description='Generate or update assets/manifest.json for a short project')
     ap.add_argument('project', help='Project directory')
     ap.add_argument('--char-ref', default='assets/fekra_hero_ref.jpg', help='Character identity reference path')
+    ap.add_argument('--save-bg', action='store_true', help='Save [Environment] / _bg assets to ~/.faceless-shorts/bg_library for reuse')
+    ap.add_argument('--list-bg', action='store_true', help='List reusable script-mood backgrounds in ~/.faceless-shorts/bg_library')
     args = ap.parse_args()
+
+    import os, shutil
+    home = Path(os.environ.get('FACELESS_HOME', Path.home() / '.faceless-shorts'))
+    bg_lib = home / 'bg_library'
+    bg_idx_p = bg_lib / 'index.json'
+    if args.list_bg:
+        idx = json.loads(bg_idx_p.read_text(encoding='utf-8')) if bg_idx_p.exists() else {}
+        print(json.dumps(idx, indent=2, ensure_ascii=False))
+        return
 
     P = Path(args.project).resolve()
     sj = P / 'script.json'
@@ -78,6 +89,23 @@ def main():
     }
     man_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding='utf-8')
     print(f'Updated {man_path} ({len(entries)} primary scenes tracked).')
+
+    if args.save_bg:
+        bg_lib.mkdir(parents=True, exist_ok=True)
+        idx = json.loads(bg_idx_p.read_text(encoding='utf-8')) if bg_idx_p.exists() else {}
+        saved = 0
+        for k, meta in entries.items():
+            bg_rel = (meta.get('derived') or {}).get('bg') or (meta['path'] if meta.get('scene_type') == 'Environment' else None)
+            if not bg_rel:
+                continue
+            src = P / bg_rel
+            if src.exists():
+                dst_name = f"{P.name}_{k}_{src.name}"
+                shutil.copy2(src, bg_lib / dst_name)
+                idx[f"{P.name}:{k}"] = {'mood': meta.get('bg_mood', 'script_driven'), 'file': dst_name, 'project': P.name}
+                saved += 1
+        bg_idx_p.write_text(json.dumps(idx, indent=2, ensure_ascii=False), encoding='utf-8')
+        print(f'Saved {saved} backgrounds to {bg_lib} (total catalog: {len(idx)}).')
 
 
 if __name__ == '__main__':

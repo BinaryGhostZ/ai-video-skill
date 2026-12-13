@@ -234,6 +234,16 @@ def main():
         if a.seed_offset:
             cmd += ['--seed-offset', str(a.seed_offset)]
         subprocess.run(cmd, check=True)
+        # Auto-QA retry loop on full Chatterbox synthesis: catch random slurred seeds (<0.84) via Whisper
+        if not a.fix_lines and not a.spot_check and S.get('auto_qa_retry', True):
+            qa_py = Path(__file__).with_name('qa_audio.py')
+            for offset in (13, 29):
+                res = subprocess.run([sys.executable, str(qa_py), str(P), '--model', 'small', '--min-score', '0.84'], capture_output=True, text=True)
+                bad_idxs = [m for ln in res.stdout.splitlines() if ln.strip().startswith('[WARN]') for m in re.findall(r'L(\d+)', ln)]
+                if not bad_idxs:
+                    break
+                print(f'[AUTO-QA] Retrying slurred lines {",".join(bad_idxs)} with seed_offset={offset}...', flush=True)
+                subprocess.run([py_eg, str(Path(__file__).with_name('egyptian_tts.py')), str(P), '--fix-lines', ','.join(bad_idxs), '--seed-offset', str(offset)], check=True)
         return
     pitch = S.get('pitch', '+0Hz'); tighten = S.get('tighten_silences', True)
     is_edge = voice.endswith('Neural')
