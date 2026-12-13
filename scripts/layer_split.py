@@ -63,7 +63,7 @@ def main():
     S = json.loads(sj.read_text(encoding='utf-8'))
     assets = S.get('assets') or {}
     if not assets and (P / 'assets').exists():
-        imgs = sorted([p for p in (P / 'assets').iterdir() if p.suffix.lower() in ('.jpg', '.jpeg', '.png', '.webp') and not p.stem.endswith(('_bg', '_fg'))])
+        imgs = sorted([p for p in (P / 'assets').iterdir() if p.suffix.lower() in ('.jpg', '.jpeg', '.png', '.webp') and not p.stem.endswith(('_bg', '_fg', '_depth'))])
         assets = {str(i + 1): p.relative_to(P).as_posix() for i, p in enumerate(imgs)}
     if not assets:
         raise SystemExit('No "assets" entries found in script.json or assets/')
@@ -72,7 +72,7 @@ def main():
     session = new_session(args.model)
     changed = False
     for k, rel in list(assets.items()):
-        if k.endswith(('_bg', '_fg')):
+        if k.endswith(('_bg', '_fg', '_depth')):
             continue
         if only and k not in only:
             continue
