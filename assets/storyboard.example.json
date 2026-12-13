@@ -1,0 +1,207 @@
+{
+ "style": "3d",
+ "grade": 0.5,
+ "acts": {
+  "A": {
+   "name": "hook",
+   "light": "cool blue night light from a window on the left, dark navy room, soft teal rim light on the Hero"
+  },
+  "B": {
+   "name": "explain",
+   "light": "dark studio, deep navy background, anatomy glowing in cyan and warm red, soft rim light"
+  },
+  "C": {
+   "name": "fix",
+   "light": "warm golden morning sunlight from the right, soft cream bedroom, gentle haze"
+  }
+ },
+ "shots": [
+  {
+   "id": "s01",
+   "line": 0,
+   "act": "A",
+   "type": "hero",
+   "framing": "medium close-up",
+   "shows": "the Hero presses both hands to his chest, a faint red glow under his hands",
+   "emotion": "hurt, confused",
+   "move": "push"
+  },
+  {
+   "id": "s02",
+   "line": 0,
+   "word": "لما",
+   "act": "A",
+   "type": "crop",
+   "from": "s01",
+   "crop": {
+    "x": 0.5,
+    "y": 0.3,
+    "zoom": 1.7
+   },
+   "move": "push"
+  },
+  {
+   "id": "s03",
+   "line": 1,
+   "act": "B",
+   "type": "hero",
+   "framing": "medium close-up",
+   "shows": "the Hero touches his temple, his brain visible through his head as translucent glass with a red hotspot",
+   "emotion": "puzzled",
+   "move": "drift"
+  },
+  {
+   "id": "s04",
+   "line": 1,
+   "word": "والوجع",
+   "act": "B",
+   "type": "macro",
+   "shows": "translucent glass ribcage and stomach wrapped in glowing red pain rings",
+   "move": "pull"
+  },
+  {
+   "id": "s05",
+   "line": 2,
+   "act": "B",
+   "type": "hero",
+   "framing": "close-up on the hand",
+   "shows": "the Hero's hand jerking back from a steaming hot mug, a small red flash at the fingertips",
+   "emotion": "sudden pain",
+   "move": "shake"
+  },
+  {
+   "id": "s06",
+   "line": 2,
+   "word": "القشرة",
+   "act": "B",
+   "type": "macro",
+   "shows": "translucent glowing brain, a band in the middle lit bright red",
+   "move": "push"
+  },
+  {
+   "id": "s07",
+   "line": 3,
+   "act": "B",
+   "type": "crop",
+   "from": "s06",
+   "crop": {
+    "x": 0.5,
+    "y": 0.38,
+    "zoom": 1.8
+   },
+   "move": "push"
+  },
+  {
+   "id": "s08",
+   "line": 3,
+   "word": "إشارات",
+   "act": "B",
+   "type": "hero",
+   "framing": "medium shot",
+   "shows": "the Hero with x-ray chest showing ribcage, heart and stomach glowing red",
+   "emotion": "uneasy",
+   "move": "drift"
+  },
+  {
+   "id": "s09",
+   "line": 4,
+   "act": "B",
+   "type": "macro",
+   "shows": "a phone with a broken-heart notification shooting a red-white spark into a glass brain",
+   "move": "pan-left"
+  },
+  {
+   "id": "s10",
+   "line": 5,
+   "act": "B",
+   "type": "hero",
+   "framing": "close-up",
+   "shows": "the Hero with his brain glowing red through his head, hand on chest",
+   "emotion": "shocked",
+   "move": "push"
+  },
+  {
+   "id": "s11",
+   "line": 5,
+   "word": "تضغط",
+   "act": "B",
+   "type": "crop",
+   "from": "s08",
+   "crop": {
+    "x": 0.5,
+    "y": 0.7,
+    "zoom": 1.5
+   },
+   "move": "drift"
+  },
+  {
+   "id": "s12",
+   "line": 6,
+   "act": "A",
+   "type": "hero",
+   "framing": "wide shot",
+   "shows": "the Hero alone on a rocky hill at night, a distant campfire far behind him",
+   "emotion": "wary, alone",
+   "move": "pull"
+  },
+  {
+   "id": "s13",
+   "line": 6,
+   "word": "خطر",
+   "act": "A",
+   "type": "crop",
+   "from": "s12",
+   "crop": {
+    "x": 0.45,
+    "y": 0.35,
+    "zoom": 1.7
+   },
+   "move": "push"
+  },
+  {
+   "id": "s14",
+   "line": 7,
+   "act": "B",
+   "type": "hero",
+   "framing": "close-up",
+   "shows": "the Hero breathing out slowly with eyes closed, soft blue calm light around him",
+   "emotion": "relieved",
+   "move": "drift"
+  },
+  {
+   "id": "s15",
+   "line": 7,
+   "word": "اكتب",
+   "act": "C",
+   "type": "hero",
+   "framing": "full shot",
+   "shows": "the Hero walking through his bedroom writing in a small notebook",
+   "emotion": "calm, focused",
+   "move": "pan-right"
+  },
+  {
+   "id": "s16",
+   "line": 7,
+   "word": "لأن",
+   "act": "C",
+   "type": "crop",
+   "from": "s15",
+   "crop": {
+    "x": 0.45,
+    "y": 0.42,
+    "zoom": 1.6
+   },
+   "move": "drift"
+  },
+  {
+   "id": "s17",
+   "line": 8,
+   "act": "C",
+   "type": "hero",
+   "framing": "medium shot",
+   "shows": "the Hero smiling and waving at the viewer in his sunny bedroom",
+   "emotion": "warm, friendly",
+   "move": "push"
+  }
+ ]
+}

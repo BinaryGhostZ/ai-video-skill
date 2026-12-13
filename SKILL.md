@@ -56,13 +56,40 @@ Write numbers as they're said ("seven"). Read it out loud in your head: if it so
 Original writing only: take a format you like, never another creator's script or shots. Every fact is checked against a
 reliable source (list them in `script.json` "sources"). Health topics: accurate, no gore, no scary misinformation.
 
+**The first 2 seconds decide the video.** Line 0 is the hook (a question or claim under ~2 s) and shot 1 is the
+strongest picture: no logo, title card or slow fade before it. The last line hands back to the first so the loop
+replays. Aim for 30-40 s: shorter scripts hold a larger share of viewers.
+
+**AI-image videos (Hero scenes): storyboard BEFORE any image** (`scripts/storyboard.py`, format at the top of the
+file, example in `assets/storyboard.example.json`). Each shot is written FOR the words under it: a "hand gets burned"
+line shows a hand, not a brain. Rules the tool enforces or prints:
+- a new picture every 2-3.5 s (hard limit 5 s): a long line gets a second shot on a word (`"word"`), or a `crop`
+  (a close-up cut from an earlier image, no extra generation);
+- 2-4 acts (e.g. hook / explain / fix), ONE light per act, and few act changes: images are colour-matched to the
+  first image of their act, so cuts inside an act feel like one place;
+- ONE look for the whole channel (Fekra: `"style": "3d"`); vertical 9:16 only; never text inside an image (all text
+  is drawn in code, in the channel font);
+- every image gets the Hero reference (+ the character sheet) and, after the act's first image, that image as the
+  light/colour reference.
+In the plan, show the storyboard table (`storyboard.py <proj> check`: shot, time, hold, words under it, picture).
+
 ## 3. Build
 1. `bash SKILL/scripts/new_video.sh <style> <short-name>` copies the example into `~/faceless-shorts/<short-name>/`.
 2. Write `script.json` (lines + caps + gaps; see STYLE.md).
 3. Timing: `SKILL/scripts/py SKILL/scripts/voice.py <proj>` then `SKILL/scripts/py SKILL/scripts/words.py <proj>`
    (own recording: `words.py <proj> --audio their.m4a`; captions-only: `estimate.py <proj>`).
+   AI-image videos, then (PY = `~/.faceless-shorts/venv-eg/Scripts/python.exe`, `bin/python` on Linux/macOS):
+   a. `scripts/py scripts/storyboard.py <proj> check` (real timings now) → fix until `[OK]`;
+   b. `storyboard.py <proj> prompts` → generate the images IN ORDER from `assets/prompts.md` with the listed
+      references, save each to `assets/raw/<id>.png` (a character sheet first, if the file asks for one);
+   c. `$PY scripts/upscale.py <proj>` (GPU Real-ESRGAN: small images and crop parents become sharp);
+   d. `storyboard.py <proj> assets` → `assets/<id>.jpg` (1080x1920, colour-matched per act), `data/shotlist.json`,
+      `review/keyframes.jpg`. LOOK at the sheet with the user: same Hero everywhere, same light along each row.
+      Regenerate any outlier (same prompt + references) before LivePortrait/depth; keep its prompt in prompts.json.
 4. Rewrite `src/shots.js`: one shot per line (or two for long lines), each placed with `cut(i)` and its key moments on
    words with `Wd('word', line)`. Reuse the kit (`src/core/kit.js`); add new components there, in the style's look.
+   AI-image videos: one `add()` per `data/shotlist.json` entry (`at`, asset key = shot id, camera `move`), so the
+   picture changes exactly where the storyboard says.
 5. In the project: `node tools/capture.mjs check` (must say CHECK OK) → `node tools/capture.mjs cues` →
    `SKILL/scripts/py tools/mix.py .` → QA (section 4) → `node tools/capture.mjs video renders/<name>.mp4`.
    Iterating on one shot: `node tools/capture.mjs frames review/f "4.2,4.6"` and look.
@@ -78,6 +105,8 @@ frames full size. For every frame ask:
 - **Captions:** 1-3 words, exactly one yellow word, spelled right, on the word being said, readable on a phone.
 - **Style sheet:** only the palette, flat shapes, x-ray views in cyan, danger in red.
 - **Sound:** voice clear over the music; effects soft (no harsh ticks or beeps).
+- **Pacing:** `scripts/py scripts/qc_video.py <proj> renders/<name>.mp4` measures how long each picture really stays
+  (hard cuts in the MP4): fails above 5 s, warns above 3.5 s; also fails on landscape source images.
 Fix, re-render the sheet, re-check. Tell the user what you caught and fixed.
 
 ## 5. Deliver
@@ -136,5 +165,5 @@ background, and QA with `sheet review/all.jpg 1 10` first). Their STYLE.md files
 - **Real Foley:** put `.wav/.mp3` effects in `~/.faceless-shorts/sfx/<type>.wav` (arabic-motion and deep-dive `mix.py` load them).
 
 ## Never
-Swap the locked Hero with blank mannequins/strangers or invent unscripted secondary characters; mix 2D flat drawings with 3D Pixar renders inside the same video; spend the user's money or credits; upload to YouTube or any host without the user asking and confirming; copy another creator's script, shots or frames;
+Swap the locked Hero with blank mannequins/strangers or invent unscripted secondary characters; mix 2D flat drawings with 3D Pixar renders inside the same video or across one channel; generate images before the storyboard passes, put text inside a generated image, or use a landscape image in a 9:16 video; spend the user's money or credits; upload to YouTube or any host without the user asking and confirming; copy another creator's script, shots or frames;
 overwrite a user's project without asking; ship a frame or audio line you haven't checked via QA.
