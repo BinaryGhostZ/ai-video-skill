@@ -502,8 +502,10 @@ export function ctaBadges(x, y, s = 1, p = 1) {
 /** animated curve line-chart card (e.g. dopamine spike, effort drop, habit compounding) */
 export function lineChart(x, y, w, h, pts = [0.15, 0.28, 0.72, 0.96, 0.22], pct = 1, label = '', col = C.cyan) {
   ctx.save(); ctx.translate(x, y);
-  rr(-w / 2, -h / 2, w, h, 26); ctx.fillStyle = 'rgba(255,255,255,0.94)'; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = C.ink; ctx.stroke();
-  const px0 = -w / 2 + 34, px1 = w / 2 - 34, py0 = h / 2 - 36, py1 = -h / 2 + (label ? 66 : 36);
+  rr(-w / 2, -h / 2, w, h, 24); ctx.fillStyle = 'rgba(255,255,255,0.94)'; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = C.ink; ctx.stroke();
+  const px0 = -w / 2 + 28, px1 = w / 2 - 28;
+  const py0 = h / 2 - Math.min(26, h * 0.16);
+  const py1 = -h / 2 + (label ? Math.min(48, h * 0.34) : Math.min(26, h * 0.16));
   const pw = px1 - px0, ph = py0 - py1;
   ctx.beginPath();
   pts.forEach((v, i) => {
@@ -528,8 +530,8 @@ export function lineChart(x, y, w, h, pts = [0.15, 0.28, 0.72, 0.96, 0.22], pct 
     circle(tx, ty, 13, C.yellow); ctx.lineWidth = 5; ctx.strokeStyle = C.ink; ctx.stroke();
   }
   if (label) {
-    ctx.font = '700 32px "Segoe UI", Tahoma, Arial, sans-serif'; ctx.direction = 'rtl'; ctx.fillStyle = C.ink;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, 0, -h / 2 + 32); ctx.direction = 'ltr';
+    ctx.font = '700 28px "Segoe UI", Tahoma, Arial, sans-serif'; ctx.direction = 'rtl'; ctx.fillStyle = C.ink;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, 0, -h / 2 + Math.min(26, h * 0.2)); ctx.direction = 'ltr';
   }
   ctx.restore();
 }
