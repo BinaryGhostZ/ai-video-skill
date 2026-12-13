@@ -193,6 +193,7 @@ def main():
     ap.add_argument('project', nargs='?'); ap.add_argument('--list', action='store_true'); ap.add_argument('--download', action='store_true')
     ap.add_argument('--voice'); ap.add_argument('--speed', type=float)
     ap.add_argument('--fix-lines', help='Regenerate only specific line indices (e.g. 1,6,11) for eg-chatterbox / clone:<name>')
+    ap.add_argument('--spot-check', help='Audition only specified line indices into review/spot_check.wav before full render (e.g. 2,5)')
     ap.add_argument('--seed-offset', type=int, default=0, help='Seed offset when regenerating fixed lines')
     a = ap.parse_args()
     if a.list:
@@ -215,6 +216,8 @@ def main():
         cmd = [py_vt, str(Path(__file__).with_name('voicetut_tts_runner.py')), str(P)]
         if a.fix_lines:
             cmd += ['--fix-lines', a.fix_lines]
+        if a.spot_check:
+            cmd += ['--spot-check', a.spot_check]
         if a.seed_offset:
             cmd += ['--seed-offset', str(a.seed_offset)]
         subprocess.run(cmd, check=True)
@@ -226,6 +229,8 @@ def main():
         cmd = [py_eg, str(Path(__file__).with_name('egyptian_tts.py')), str(P)]
         if a.fix_lines:
             cmd += ['--fix-lines', a.fix_lines]
+        if a.spot_check:
+            cmd += ['--spot-check', a.spot_check]
         if a.seed_offset:
             cmd += ['--seed-offset', str(a.seed_offset)]
         subprocess.run(cmd, check=True)

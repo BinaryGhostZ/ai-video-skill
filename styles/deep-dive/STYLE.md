@@ -54,5 +54,5 @@ without one (or a cloud sandbox) render with `SOFTWARE_GL=1 QS='&res=0.6&aa=0&sh
 ## 6. QA pitfalls we've hit
 - A camera inside a light's glow cone washes the frame flat (cones are volumetric meshes): keep cameras out of them.
 - Seat backs / props between camera and subject: keep the camera in clear space (centre of an aisle).
-- Overlays on faces: check every frame where a pill or warning appears.
+- Overlays on faces / Visual Harmony: never overlap faces, keep labels short without repeating simultaneous caption sentences verbatim, use soft hairline pointers & balanced caption outlines (`look2d.js` / `captions.js`), and vary `[Environment]` lighting/backgrounds per script mood while keeping Hero identity locked.
 - The x-ray body must be x-ray everywhere except the head (`setBodyMaterial`).

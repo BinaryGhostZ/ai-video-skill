@@ -101,6 +101,24 @@ They render real 3D with three.js in headless Chrome. With a graphics card it's 
 FPS=24` in front of `node tools/capture.mjs ...` (≈2 s per frame; tell the user the render time up front, run it in the
 background, and QA with `sheet review/all.jpg 1 10` first). Their STYLE.md files list the 3D API.
 
+## AI Video Studio Architecture (6 Hard Rules + 7 Agents)
+### Hard Rules (Always Enforced)
+1. **Brand Hero Identity Lock (`assets/character.json`):** Lock ONE consistent Hero style (2D `fekra_hero_ref.jpg` OR 3D Pixar `fekra_hero_3d_ref.jpg`) end-to-end; connect anatomical/scientific overlays directly onto the Hero and reserve detached macro visuals for brief explanatory beats (`<3.5 s`).
+2. **Script-Only Secondary Characters:** Never inject unscripted background people/strangers; secondary characters appear ONLY when named explicitly in `script.lines`.
+3. **Single Primary Voice + Local Assets:** Keep `"voice": "eg-chatterbox"` (or explicit `"clone:<name>"` / `"voicetut:Tareq"`) and fixed local libraries (`~/.faceless-shorts/sfx/`, `bg_library/`, `music`), saving newly approved assets once without random per-video web downloads.
+4. **Automatic Egyptian Pronunciation (`assets/pronunciation_lexicon.json`):** `phonetics_ar.py` auto-normalizes Arabic digits/symbols (`3D`, `2D`, `5-4-3-2-1`, `%`), collapses `!!`/`..`, and applies `pronunciation_lexicon.json` + project `phonetics.json` before TTS. Audit tricky/scientific lines early via `voice.py <proj> --spot-check 2,5` and fix single slips via `--fix-lines`.
+5. **Visual Harmony & Safe Zones (No Duplication):** Top pills/labels (`y <= 340`) must NEVER repeat the exact simultaneous bottom caption (`y >= 1420`); use soft balanced outlines + hairline pointers instead of heavy black borders (`captions.js` / `look2d.js`), checked by `qc_video.py`.
+6. **Variable Script-Driven Backgrounds:** Never force one static backdrop across videos — match background mood, lighting, and palette per shot to the script's emotion while caching successful scenes in `assets/manifest.json` + `~/.faceless-shorts/bg_library/` for reuse.
+
+### Studio Agent Roles
+- **Research Agent:** Summarize scientific/psychological facts & sources cleanly into `script.sources`.
+- **Director Agent:** Split script into beat-synced shots tagged `[Hero]`, `[Hero+Anatomy Overlay]`, `[Anatomy/Neural Macro]`, `[Environment]`, `[Infographic]`, `[Transition]`, obeying Rules 1, 2, and 6.
+- **Image / Video Generation (RTX 5060 Ti 16 GB Sequential VRAM):** Generate Nano Pro keyframes + run GPU stages sequentially with VRAM cleanup (`layer_split.py` -> `live_portrait.py` -> `depth_map.py`) and record hashes/moods via `asset_manifest.py`.
+- **Voice Director:** Run `phonetics_ar.py` (`pronunciation_lexicon.json`), `voice.py --spot-check` for new terms, `voice.py` (`--fix-lines`), `words.py` (Whisper `small`), `qa_audio.py`, and `mix.py` (local Foley + auto-ducking).
+- **Editor:** Assemble shots, `depth3d.js` / `kit.js` camera motion, soft-stroked RTL captions, Safe-Zone pills, and NVENC GPU encoding (`capture.mjs`).
+- **QA Agent:** Enforce `capture.mjs check`, direct audio listening, `qa_audio.py`, and `qc_video.py` (blank frames, Hero `character_ref`, unscripted characters, label-vs-caption duplication, 1080x1920 <35 MB).
+- **Publishing Agent:** Export 3 viral title hooks, caption/hashtags, reviewed script, sources, and playlist in `renders/publish.md` (no upload without explicit user approval).
+
 ## Arabic & Egyptian Reels (`arabic-motion` + All 7 Styles RTL) & GPU Tools
 - **Brand Hero Character Identity Lock (`assets/character.json` — Mandatory across ALL 2D & 3D Videos):** Never substitute generic clay mannequins (`Human`), stickmen, or detached blank skeletons/heads for protagonist scenes. Always lock to [`assets/character.json`](assets/character.json) + [`assets/fekra_hero_ref.jpg`](assets/fekra_hero_ref.jpg) (`#188688` teal hoodie, tousled dark wavy hair, freckles, navy joggers, teal-accent white sneakers) as the reference across `image-generator` / Nano Pro prompts. For brain/heart/nerve anatomy in 2D or 3D, prefer **Anatomical Overlays fused onto the Hero** (showing translucent glowing brain/ribcage INSIDE the Hero's silhouette); detached anatomical closeups are allowed ONLY for brief macro zooms (`<3.5 s`). Secondary characters appear ONLY if explicitly named in `script.lines`.
 - **Scene Classification & Asset Memory:** Every planned shot uses one tag: `[Hero]`, `[Hero+Anatomy Overlay]`, `[Anatomy/Neural Macro]`, `[Environment]`, `[Infographic]`, or `[Transition]`. Run `scripts/py scripts/asset_manifest.py <project>` to record each generated asset (`source_prompt`, `character_ref`, `scene_type`, `_fg`/`_bg`/`_depth`/`_lp`, `sha256`) in `assets/manifest.json` so scenes can be targeted/edited without regenerating everything.

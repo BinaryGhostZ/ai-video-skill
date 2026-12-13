@@ -22,6 +22,7 @@ Modern hybrid 2D animation for Arabic/Egyptian Reels, TikTok, and YouTube Shorts
 ## 2. Visual Layout (9:16, 1080x1920, 30 fps)
 - **Top Hook Banner (`y = 0..226`):** set `"banner": ["Yellow line", "White line"]` in `script.json`.
 - **Stage (`y = 246..1266` or full 9:16):** use `K.drawStage(assets[k], { mode: 'full' | 'card', zoom, panX, panY, shakeX, shakeY })` for Nano Pro illustrations, layered with `K.pill`, `K.meterBar`, `K.countRing`, `K.glowBox`, `K.redX`, `K.ctaBadges`, `K.sparkleStars`, `K.shockLines`, `bigText`. Keep subtle continuous life motion (`panY: Math.sin(t * 2.2) * 5`) on multi-second holds, and trigger countdown rings `-0.08s` before `Wd('خمسة', ...)` through `Wd('واحد', ...)` so all 5 numbers pop cleanly.
+- **Visual Harmony & Variable Backgrounds:** Top labels must NOT duplicate simultaneous bottom captions verbatim; use soft balanced outlines (`lineWidth: 13` + drop shadow in `captions.js`), respect top/bottom Safe Zones, and vary background lighting/mood per script (`assets/manifest.json` `bg_mood`) rather than reusing one fixed room everywhere.
 - **Kinetic RTL Captions (`y = 1445`):** `captions.js` handles Arabic RTL word order, `Segoe UI` Bold (`letterSpacing: 0px`), and active spoken word bounce + yellow `*keyword` highlight directly beneath the stage with no dead gap.
 - **Image registration:** put `"assets": { "1": "assets/scene1.jpg", ... }` in `script.json` so `main.js` preloads every image before capture.
 

@@ -97,6 +97,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('project')
     ap.add_argument('--fix-lines', help='Comma-separated line indices to regenerate and splice into data/narration.wav')
+    ap.add_argument('--spot-check', help='Audition only specific line indices into review/spot_check.wav before full narration')
     ap.add_argument('--seed-offset', type=int, default=0, help='Added to base seed when retrying specific lines')
     args = ap.parse_args()
     P = Path(args.project)
@@ -171,6 +172,27 @@ def main():
         if abs(sp - 1.0) >= 0.01:
             x = trim(atempo(x, sp))
         return x
+
+    spot_set = {int(s.strip()) for s in args.spot_check.split(',') if s.strip()} if args.spot_check else set()
+    if spot_set:
+        rev = P / 'review'
+        rev.mkdir(exist_ok=True)
+        chunks = []
+        for idx in sorted(spot_set):
+            ln = S['lines'][idx]
+            sp_txt = speech_text(ln)
+            seg = say(sp_txt, exag=ln.get('exaggeration'), cfg=ln.get('cfg_weight'), temp=ln.get('temperature'),
+                      ref_p=ln.get('ref_audio'), seed=ln.get('seed'), spd=ln.get('speed'))
+            seg = seg / (np.abs(seg).max() + 1e-9) * 0.9
+            one_p = rev / f'spot_check_L{idx}.wav'
+            wavfile.write(one_p, SR, (seg * 32767).astype(np.int16))
+            print(f'[SPOT] L{idx}: {len(seg)/SR:.2f}s -> {one_p} | tts={sp_txt}')
+            chunks.append(seg)
+            chunks.append(np.zeros(int(0.4 * SR)))
+        comb_p = rev / 'spot_check.wav'
+        wavfile.write(comb_p, SR, (np.concatenate(chunks) * 32767).astype(np.int16))
+        print(f'Spot-check combined audio: {comb_p}')
+        return
 
     fix_set = {int(s.strip()) for s in args.fix_lines.split(',') if s.strip()} if args.fix_lines else set()
     if fix_set and (P / 'data/narration.wav').exists() and (P / 'data/lines.json').exists():

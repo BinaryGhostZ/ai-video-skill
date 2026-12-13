@@ -133,8 +133,22 @@ def main():
         man = json.loads(man_p.read_text(encoding='utf-8'))
         for ak, meta in (man.get('assets') or {}).items():
             st = meta.get('scene_type', '')
+            if 'Unauthorized' in st:
+                errs.append(f'Unscripted secondary character flagged on asset "{ak}"')
             if ('Hero' in st) and not meta.get('character_ref'):
                 errs.append(f'Character Identity Lock missing character_ref on Hero asset key "{ak}"')
+
+    # Visual Harmony Audit (Hard Rule 5): warn if top label/pill copies long exact phrase of simultaneous caption
+    shots_p = P / 'src' / 'shots.js'
+    if shots_p.exists():
+        import re
+        stxt = shots_p.read_text(encoding='utf-8')
+        pills = re.findall(r"(?:pill|label)\(\s*'([^']{4,})'", stxt)
+        cap_texts = ' '.join((ln.get('caps') or ln.get('text', '')) for ln in S.get('lines', []))
+        for pl in pills:
+            clean_p = re.sub(r'[^\w\s\u0600-\u06FF]', '', pl).strip()
+            if len(clean_p.split()) >= 3 and clean_p in re.sub(r'[*|]', '', cap_texts):
+                print(f'[WARN] Visual Harmony: label "{pl}" repeats full caption phrase — consider shorter label.')
 
     pub_p = write_publish_pack(P, S, info)
     print(f'Publish pack: {pub_p}')

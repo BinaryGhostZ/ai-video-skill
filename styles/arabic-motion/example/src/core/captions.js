@@ -70,8 +70,10 @@ export function drawCaption(t) {
       const pulse = active ? 1 + 0.11 * eo(seg(t, w.s - 0.03, w.s + 0.09)) : 1;
       const cx = x + w.w / 2;
       ctx.save(); ctx.translate(cx, y - (active ? 6 : 0)); ctx.scale(pulse, pulse);
-      ctx.lineWidth = rtl ? 24 : 30; ctx.strokeStyle = C.ink;
-      ctx.strokeText(w.txt, -w.w / 2, 8); ctx.strokeText(w.txt, -w.w / 2, 0);
+      ctx.shadowColor = 'rgba(8, 12, 20, 0.72)'; ctx.shadowBlur = rtl ? 14 : 10; ctx.shadowOffsetY = 5;
+      ctx.lineWidth = rtl ? 13 : 24; ctx.strokeStyle = 'rgba(12, 16, 24, 0.92)';
+      ctx.strokeText(w.txt, -w.w / 2, 0);
+      ctx.shadowColor = 'transparent';
       ctx.fillStyle = w.hi ? C.yellow : C.white;
       ctx.fillText(w.txt, -w.w / 2, 0);
       ctx.restore();

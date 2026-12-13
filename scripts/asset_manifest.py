@@ -55,7 +55,8 @@ def main():
         entries[k] = {
             'path': rel,
             'sha256': sha256_short(p),
-            'scene_type': prev.get('scene_type') or SCENE_TYPES.get(k, 'Hero' if f'{k}_fg' in assets else 'Visual'),
+            'scene_type': prev.get('scene_type') or SCENE_TYPES.get(k, 'Hero' if f'{k}_fg' in assets else 'Environment'),
+            'bg_mood': prev.get('bg_mood') or ('dark_neural' if 'brain' in p.name or 'spark' in p.name else 'warm_room' if 'calm' in p.name else 'script_driven'),
             'character_ref': prev.get('character_ref') or (args.char_ref if ('hero' in p.name or f'{k}_fg' in assets) else None),
             'prompt_hint': prev.get('prompt_hint', ''),
             'derived': {
@@ -71,6 +72,8 @@ def main():
         'title': S.get('title', P.name),
         'character_ref': args.char_ref,
         'voice': S.get('voice', 'eg-chatterbox'),
+        'variable_backgrounds': True,
+        'bg_library': '~/.faceless-shorts/bg_library/',
         'assets': entries,
     }
     man_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding='utf-8')

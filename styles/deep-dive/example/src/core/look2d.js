@@ -12,19 +12,19 @@ export function caption(words, x, y, sc = 1, look = CAPLOOK) {
 /** small floating label with a leader line (used sparingly: names of organs, numbers) */
 export function label(text, x, y, tx, ty, sc = 1) {
   if (sc <= 0) return; ctx.save(); ctx.globalAlpha = Math.min(1, sc);
-  ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(tx, ty); ctx.stroke(); ctx.beginPath(); ctx.arc(tx, ty, 9, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.68)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(tx, ty); ctx.stroke(); ctx.beginPath(); ctx.arc(tx, ty, 6, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
   const rtl = /[\u0600-\u06FF]/.test(String(text));
   ctx.translate(x, y); ctx.scale(sc, sc);
-  ctx.font = rtl ? '700 46px "Segoe UI", Tahoma, Arial, sans-serif' : '800 54px Inter';
+  ctx.font = rtl ? '700 44px "Segoe UI", Tahoma, Arial, sans-serif' : '800 52px Inter';
   ctx.direction = rtl ? 'rtl' : 'ltr'; ctx.letterSpacing = '0px';
-  const w = ctx.measureText(text).width + 56;
-  ctx.fillStyle = 'rgba(15,18,24,0.85)'; ctx.beginPath(); ctx.roundRect(-w / 2, -44, w, 88, 44); ctx.fill();
-  ctx.strokeStyle = '#4FD1E8'; ctx.lineWidth = 3; ctx.stroke();
-  ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 0, 3);
+  const w = ctx.measureText(text).width + 52;
+  ctx.fillStyle = 'rgba(15,18,24,0.80)'; ctx.beginPath(); ctx.roundRect(-w / 2, -40, w, 80, 40); ctx.fill();
+  ctx.strokeStyle = 'rgba(79,209,232,0.55)'; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 0, 2);
   ctx.direction = 'ltr'; ctx.restore();
 }
 /** rounded info pill (counters, short facts). col = accent colour of the text */
-export function pill(text, x, y, sc = 1, col = '#FFFFFF', bg = 'rgba(12,14,20,0.85)', size = 56) {
+export function pill(text, x, y, sc = 1, col = '#FFFFFF', bg = 'rgba(12,14,20,0.78)', size = 54) {
   if (sc <= 0) return; ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
   const rtl = /[\u0600-\u06FF]/.test(String(text));
   ctx.font = rtl ? `700 ${size}px "Segoe UI", Tahoma, Arial, sans-serif` : `900 ${size}px Inter`;

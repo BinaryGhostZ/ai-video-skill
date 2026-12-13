@@ -78,6 +78,7 @@ def main():
     ap = argparse.ArgumentParser(description='Synthesize Egyptian narration via VoiceTut-TTS on CUDA/CPU')
     ap.add_argument('project', help='Project directory with script.json')
     ap.add_argument('--fix-lines', help='Comma-separated line indices to regenerate and splice cleanly')
+    ap.add_argument('--spot-check', help='Synthesize only specific lines into review/spot_check.wav')
     ap.add_argument('--seed-offset', type=int, default=0)
     args = ap.parse_args()
 
@@ -135,6 +136,22 @@ def main():
                 keep_sil=float(S.get('keep_silence', 0.10)),
             )
         return x
+
+    spot_set = {int(s.strip()) for s in args.spot_check.split(',') if s.strip()} if args.spot_check else set()
+    if spot_set:
+        rev = P / 'review'
+        rev.mkdir(exist_ok=True)
+        chunks = []
+        for idx in sorted(spot_set):
+            ln = S['lines'][idx]
+            seg = say(speech_text(ln), seed=ln.get('seed'), spd=ln.get('speed'), line_spk=ln.get('speaker'))
+            seg = seg / (np.abs(seg).max() + 1e-9) * 0.9
+            one_p = rev / f'spot_check_L{idx}.wav'
+            wavfile.write(one_p, SR, (seg * 32767).astype(np.int16))
+            print(f'[SPOT] L{idx}: {len(seg)/SR:.2f}s -> {one_p}', flush=True)
+            chunks.append(seg); chunks.append(np.zeros(int(0.4 * SR)))
+        wavfile.write(rev / 'spot_check.wav', SR, (np.concatenate(chunks) * 32767).astype(np.int16))
+        return
 
     fix_set = {int(s.strip()) for s in args.fix_lines.split(',') if s.strip()} if args.fix_lines else set()
     if fix_set and (P / 'data/narration.wav').exists() and (P / 'data/lines.json').exists():

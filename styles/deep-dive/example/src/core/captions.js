@@ -66,8 +66,13 @@ export function drawCaption(t) {
     const vis = rtl ? ln.slice().reverse() : ln;
     let x = -width(vis) / 2; const y = y0 + li * lh;
     for (const w of vis) {
-      ctx.lineWidth = 22; ctx.strokeStyle = '#111'; ctx.strokeText(w.txt, x, y + 6); ctx.strokeText(w.txt, x, y);
-      ctx.fillStyle = w.hi ? C.yellow : C.white; ctx.fillText(w.txt, x, y); x += w.w + sp;
+      ctx.save();
+      ctx.shadowColor = 'rgba(8, 12, 20, 0.72)'; ctx.shadowBlur = rtl ? 14 : 10; ctx.shadowOffsetY = 4;
+      ctx.lineWidth = rtl ? 12 : 18; ctx.strokeStyle = 'rgba(12, 16, 24, 0.92)'; ctx.strokeText(w.txt, x, y);
+      ctx.shadowColor = 'transparent';
+      ctx.fillStyle = w.hi ? C.yellow : C.white; ctx.fillText(w.txt, x, y);
+      ctx.restore();
+      x += w.w + sp;
     }
   });
   ctx.direction = 'ltr'; ctx.letterSpacing = '0px'; ctx.restore();
