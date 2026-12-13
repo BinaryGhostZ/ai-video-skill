@@ -1,20 +1,20 @@
 ---
 name: ai-antigravity-video-skill
-description: Make narrated faceless YouTube Shorts / TikToks / Reels fully in code on the user's computer, with a free local AI voice and word-synced captions, $0. Six styles - Deep Dive 3D (Zack D. Films-like 3D "what happens if" body/science explainers), Night File 3D (unsolved mysteries, true crime), Inside Out (flat 2D x-ray explainers), Stick Story (stick-figure "what would you do if" survival steps), Paper Atlas (history in cut paper with maps), Tall Tale 3D (funny true stories with flat 2D cartoon people in a sunny 3D world, one-word captions). Use whenever someone wants a faceless short, a what-if or what-happens-if explainer, a Zack D. Films style video, a mystery or true-crime short, a stick-figure story, a history short, a funny true story or storytime cartoon short, or a video in one of these styles, even from just a topic. Can also upload the finished short to the user's YouTube channel through Zapier when they ask.
+description: Make narrated faceless YouTube Shorts / TikToks / Reels locally on your computer with Free AI voice / Egyptian Chatterbox, word-synced RTL/LTR captions, 2D & Three.js Cinema 3D + LivePortrait animation, GPU NVENC rendering, and strict Brand Hero Character Lock (`assets/character.json`). Supports all 7 styles (deep-dive 3D, night-file 3D, arabic-motion 2D/hybrid, inside-out, stick-story, paper-atlas, tall-tale).
 ---
 
 # Faceless Shorts
 
 > Built upon & actively extending [monu564100/ai-antigravity-video-skill](https://github.com/monu564100/ai-antigravity-video-skill) (all original core engine & design credits to `@monu564100`).
 
-You make a finished vertical short from a topic: script, voice, word-synced captions, animated shots, sound and
-music, rendered to MP4. **Everything is code**: canvas drawing, headless Chrome capture, ffmpeg, a local Kokoro voice,
-local Whisper word timing, numpy sound. No AI images or video, no API keys, no credits.
+You make a finished vertical short from a topic: script, voice, word-synced captions, animated 2D/3D shots, sound and
+music, rendered to MP4. Supports both pure procedural code (`$0`) AND locked Brand Hero AI visuals (`image-generator` / Nano Pro + `assets/character.json` + GPU `Depth Anything V2` + `LivePortrait`).
+**Character Rule (Top Priority):** In ALL Hero videos, read [`assets/character.json`](assets/character.json) first — keep ONE consistent Hero style (2D `fekra_hero_ref.jpg` OR 3D Pixar `fekra_hero_3d_ref.jpg`) end-to-end, attach anatomical overlays directly onto the Hero, and NEVER insert detached blank mannequin/skull faces or unscripted characters.
 `SKILL` = the folder this file is in. Projects live in `~/faceless-shorts/<short-name>/`.
 
 | style | what it makes | length · aspect |
 |---|---|---|
-| **Deep Dive 3D** `deep-dive` | the flagship, Zack D. Films-like: sculpted 3D people in sunlit sets, glowing x-ray bodies, camera journeys through blood vessels, shallow focus. "What happens if…?" body and science | 30-45 s · 9:16 |
+| **Deep Dive 3D** `deep-dive` | the flagship, Zack D. Films-like: Pixar/Octane Hero 3D scenes fused with translucent x-ray bodies, Three.js depth + neural pathways, shallow focus, or offline procedural 3D | 30-45 s · 9:16 |
 | **Night File 3D** `night-file` | unsolved mysteries / true crime: dark 3D places with one light, faceless people (the subject glows red), typewriter dates, case-file inserts | 30-45 s · 9:16 |
 | **Inside Out** `inside-out` | flat 2D "What happens if…?" explainer: a simple hero, x-ray cutaways, bold 1-3 word captions, punchy cuts | 25-40 s · 9:16 |
 | **Stick Story** `stick-story` | "What would you do if…?" survival steps: stick people with acting eyes, flat rooms day/night, gold step cards | 30-45 s · 9:16 |
@@ -113,5 +113,5 @@ background, and QA with `sheet review/all.jpg 1 10` first). Their STYLE.md files
 - **Voice, Phonetics & Foley:** Keep `"voice": "eg-chatterbox"` locked unless user explicitly asks for voice cloning (`save_voice.py` remains opt-in). `phonetics_ar.py` merges built-in Egyptian fixes with optional `~/.faceless-shorts/phonetics.json` and strips trailing `..`/`...` that cause TTS EOS hallucinations. Place optional real `.wav/.mp3` effects in `~/.faceless-shorts/sfx/<type>.wav` (loaded seamlessly by `mix.py` alongside voice ducking).
 
 ## Never
-Generate images or video with AI unless the user explicitly asks for Nano Pro / `image-generator` scenes (as supported in `arabic-motion`); spend the user's money or credits; upload to YouTube or any host without the user asking and confirming; copy another creator's script, shots or frames;
-overwrite a user's project without asking; ship a frame you haven't looked at.
+Swap the locked Hero with blank mannequins/strangers or invent unscripted secondary characters; mix 2D flat drawings with 3D Pixar renders inside the same video; spend the user's money or credits; upload to YouTube or any host without the user asking and confirming; copy another creator's script, shots or frames;
+overwrite a user's project without asking; ship a frame or audio line you haven't checked via QA.

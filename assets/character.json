@@ -1,9 +1,10 @@
 {
   "hero_id": "fekra_hero",
   "channel": "قناة فكرة (Fekra)",
-  "reference_images": [
-    "assets/fekra_hero_ref.jpg"
-  ],
+  "reference_images": {
+    "2d": "assets/fekra_hero_ref.jpg",
+    "3d": "assets/fekra_hero_3d_ref.jpg"
+  },
   "identity": {
     "age": "around 22 years old",
     "hair": "tousled wavy dark brown hair with natural volume",
@@ -17,23 +18,12 @@
     "highlight_gold": "#FACC15",
     "dark_bg": "#030814"
   },
-  "expressions": [
-    "nocturnal_excited",
-    "sleepy_groggy",
-    "chest_pain_distress",
-    "hesitant_worried",
-    "determined_action",
-    "calm_relief_writing"
-  ],
-  "allowed_variations": [
-    "2D illustrated storyboard style for arabic-motion",
-    "Pixar/Octane 3D rendered version keeping exact hair, freckles, teal #188688 hoodie, white drawstrings, and dark navy joggers",
-    "Translucent anatomical 3D cutaway overlaid INSIDE the hero's head or chest (showing glowing cortex/heart/ribcage while preserving hero face, hair, and teal hoodie)"
-  ],
+  "style_consistency_rule": "In 2D videos every Hero frame must match assets/fekra_hero_ref.jpg style. In 3D videos EVERY Hero frame (from 0.00s to end) MUST match assets/fekra_hero_3d_ref.jpg Pixar/Octane 3D render style—NEVER mix 2D flat drawings with 3D Pixar in the same video.",
+  "anatomy_macro_rule": "Detached anatomical macros (<=3.5s) MUST depict ONLY the isolated glowing organ/brain/vessels with ZERO stranger/mannequin skull, nose, ears, or third-party face; whenever a face or body is visible, it MUST be the Hero himself with translucent X-ray overlay.",
   "forbidden_changes": [
-    "NEVER replace the protagonist with blank stickmen, generic clay humanoids, or bald/unidentified strangers",
-    "NEVER swap the #188688 teal hoodie with arbitrary outfits unless explicitly specified in the script",
-    "NEVER use detached floating blank skeletons/heads for full-scene continuity—detached anatomical macros are restricted solely to brief closeup explainer cuts (<3.5s)",
+    "NEVER replace the protagonist with blank stickmen, generic clay dolls, or bald/unidentified mannequin heads",
+    "NEVER swap the #188688 teal hoodie unless explicitly specified in the script",
     "NEVER invent secondary characters unless explicitly written in script.lines"
-  ]
+  ],
+  "extra_characters_policy": "explicit_script_only"
 }

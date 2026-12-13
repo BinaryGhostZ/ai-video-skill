@@ -128,6 +128,14 @@ def main():
         if float(cj.get('duration', 0)) <= 0:
             errs.append('Invalid cues.json duration')
 
+    man_p = P / 'assets' / 'manifest.json'
+    if man_p.exists():
+        man = json.loads(man_p.read_text(encoding='utf-8'))
+        for ak, meta in (man.get('assets') or {}).items():
+            st = meta.get('scene_type', '')
+            if ('Hero' in st) and not meta.get('character_ref'):
+                errs.append(f'Character Identity Lock missing character_ref on Hero asset key "{ak}"')
+
     pub_p = write_publish_pack(P, S, info)
     print(f'Publish pack: {pub_p}')
     if errs:
