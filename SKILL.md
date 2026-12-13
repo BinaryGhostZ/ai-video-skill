@@ -42,7 +42,7 @@ before anything that needs a password. Then `bash SKILL/scripts/selftest.sh` mus
 contact sheet and clip it names and look at them.
 
 ## 1. Intake (ONE message, defaults filled in)
-Ask only what's unknown, all at once: topic (or "you pick 3 ideas"), a link to a short whose format they like (optional),
+If any videos have been analysed (`analytics.py --report`), glance at it first. Ask only what's unknown, all at once: topic (or "you pick 3 ideas"), a link to a short whose format they like (optional),
 length (default from `assets/channel.json`, else ~30 s), voice (`SKILL/scripts/py SKILL/scripts/voice.py --list`; default from channel.json, else `am_michael`), voiceover mode:
 **AI voice** (default) · **their own recording** (they record after seeing the script; `words.py --audio`) ·
 **captions-only** (no voice yet; `estimate.py`), music (built-in bed · none · their own royalty-free file), end line / handle.
@@ -125,6 +125,13 @@ and re-render only what changed.
 
 ## 5b. Publish to YouTube (optional, only when the user asks to upload)
 Works with whatever integration is active in your environment (Zapier MCP / YouTube CLI / YouTube Data API). Always confirm **title**, **visibility** (`private` / `unlisted` / `public`), and **category** with the user before uploading. If using a cloud action that requires a public URL (e.g. Zapier), host temporarily (`litterbox.catbox.moe` 1 h expiry or `uguu.se`), verify `curl -sSI <url>` returns 200/206 video content-type, warn the user it's a temporary public link, and return `https://www.youtube.com/watch?v=<id>`. Vertical videos ≤ 60 s become YouTube Shorts automatically.
+
+## 5c. Learn from what viewers did (after a video has been up 2-3 days)
+`scripts/py scripts/analytics.py <proj> --video <youtube id>` (ids: `--list`; one-time Google setup at the top of the
+file) maps YouTube's retention curve onto the video's shots: share of viewers still there at 3 s (the hook score),
+average % watched, and the shots where people left fastest → `renders/analytics.md`. Before planning a new video, run
+`analytics.py --report` (every analysed video, best first) and use it: copy the hook shapes that held, and don't
+repeat the kind of shot or line that lost people. Read-only access; never upload or change anything from here.
 
 ## Adding a new style (when the user asks)
 Make `styles/<new-style>/` with `style-sheet.png`, `STYLE.md` (same sections as Inside Out: look rules, palette, format,
