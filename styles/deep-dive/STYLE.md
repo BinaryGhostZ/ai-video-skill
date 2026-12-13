@@ -18,7 +18,7 @@ Example: `example/` = **WHAT HAPPENS IF YOU HOLD YOUR BREATH?** (37 s, 11 shots)
   Labels: small dark pills with a leader line (`label()`), counters/facts as pills (`pill()`), `warning()` for danger.
 
 ## 2. Format
-- 1080x1920, 24 fps (cinematic, and faster to render), 30-45 s. Narration `am_michael` x1.0, conversational.
+- 1080x1920, 24 fps (cinematic, and faster to render; 30 fps supported for Arabic Reels), 30-45 s. Narration `am_michael` x1.0 (English) or `voicetut:Tareq` / `voicetut:Karim` x1.02 (Egyptian Arabic).
 - One line = one shot (cut just before the line: `cut(i)`), and a long line can hold a second shot starting on a word
   (`Wd('blood', 2)`), e.g. x-ray lungs → cut on "blood" → inside the vessel.
 - Music: `"tension"` (low drone + slow pulse) for body/danger topics, `"bed"` for light ones.

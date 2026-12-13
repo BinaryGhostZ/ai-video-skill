@@ -33,6 +33,9 @@ GOOD = {
     'ar-SA-HamedNeural': 'Saudi Arabic male (edge-tts, free)',
     'piper:ar_JO-kareem-medium': 'Arabic male (local offline Piper ONNX)',
     'eg-chatterbox': 'Authentic Egyptian Arabic male (local GPU Chatterbox fine-tune)',
+    'voicetut:Karim': 'Crisp native Egyptian Arabic male (local GPU VoiceTut-TTS 380h)',
+    'voicetut:Tareq': 'Energetic native Egyptian Arabic male (local GPU VoiceTut-TTS 380h)',
+    'voicetut:Mohammed': 'Modern Egyptian Arabic male with English code-switch (VoiceTut-TTS)',
 }
 SR = 24000
 
@@ -205,6 +208,17 @@ def main():
     from kokoro_onnx import Kokoro
     P = Path(a.project); S = json.loads((P / 'script.json').read_text(encoding='utf-8'))
     voice = a.voice or S.get('voice', 'am_michael'); speed = a.speed or S.get('speed', 1.0)
+    if voice == 'voicetut' or voice.startswith('voicetut:'):
+        import subprocess
+        venv_vt = HOME / 'venv-vt' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
+        py_vt = str(venv_vt) if venv_vt.exists() else sys.executable
+        cmd = [py_vt, str(Path(__file__).with_name('voicetut_tts_runner.py')), str(P)]
+        if a.fix_lines:
+            cmd += ['--fix-lines', a.fix_lines]
+        if a.seed_offset:
+            cmd += ['--seed-offset', str(a.seed_offset)]
+        subprocess.run(cmd, check=True)
+        return
     if voice == 'eg-chatterbox' or voice.startswith('clone:'):
         import subprocess
         venv_eg = HOME / 'venv-eg' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
