@@ -9,6 +9,8 @@ description: Make narrated faceless YouTube Shorts / TikToks / Reels locally on 
 
 You make a finished vertical short from a topic: script, voice, word-synced captions, animated 2D/3D shots, sound and
 music, rendered to MP4. Supports both pure procedural code (`$0`) AND locked Brand Hero AI visuals (`image-generator` / Nano Pro + `assets/character.json` + GPU `Depth Anything V2` + `LivePortrait`).
+**Open tasks first:** after this skill is updated, read [`tasks/README.md`](tasks/README.md) and finish any task marked
+`status: OPEN` before new work (its **USER** steps wait for the user).
 **Channel first:** [`assets/channel.json`](assets/channel.json) holds the channel's defaults (Fekra: `deep-dive` with the
 3D Hero, `eg-chatterbox`, 30-40 s, storyboard-first images) and publish defaults; use them unless the user asks otherwise.
 **Hero videos** (a style whose STYLE.md says `Hero: required`): read [`assets/character.json`](assets/character.json)
