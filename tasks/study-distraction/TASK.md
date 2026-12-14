@@ -27,7 +27,7 @@ while 8 phrases sounded wrong to the user).
 ## 1b. Engine A/B (do it right after the pron_lab files, while the user is listening anyway)
 `SK/scripts/py SK/scripts/voice_ab.py P --lines <the line indices with the 8 phrases>` writes `P/review/ab/all.wav`:
 the same lines with eg-chatterbox (with the picks) and VoiceTut Karim / Tareq (380 h Egyptian, its own normalizer).
-**USER:** ask which engine says the 8 phrases right. If a VoiceTut voice wins, set `"voice": "voicetut:<Name>"` in
+**USER:** ask which engine says the 8 phrases right. If a VoiceTut voice wins, set `"voice": "voicetut:<Name>"` and `"normalize_phonetics": false` (as in the A/B) in
 `P/script.json` and in `SK/assets/channel.json` → `defaults.voice`, and in section 3 regenerate ALL lines
 (`voice.py P`, no `--fix-lines`), not only the changed ones. Record the winner in "Results".
 
