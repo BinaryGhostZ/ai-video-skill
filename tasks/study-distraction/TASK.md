@@ -24,6 +24,13 @@ while 8 phrases sounded wrong to the user).
    the JOINED negative (مارَدِّتش، مَتْغَسَلِتْش، ومَخَلَّصْتِهاش) or the separated one (ما رديتش) won: the global
    rule in `scripts/phonetics_ar.py` (FUSED_NEGATIVES) is changed based on that.
 
+## 1b. Engine A/B (do it right after the pron_lab files, while the user is listening anyway)
+`SK/scripts/py SK/scripts/voice_ab.py P --lines <the line indices with the 8 phrases>` writes `P/review/ab/all.wav`:
+the same lines with eg-chatterbox (with the picks) and VoiceTut Karim / Tareq (380 h Egyptian, its own normalizer).
+**USER:** ask which engine says the 8 phrases right. If a VoiceTut voice wins, set `"voice": "voicetut:<Name>"` in
+`P/script.json` and in `SK/assets/channel.json` → `defaults.voice`, and in section 3 regenerate ALL lines
+(`voice.py P`, no `--fix-lines`), not only the changed ones. Record the winner in "Results".
+
 ## 2. Ending: like / subscribe / bell
 1. Append ONE new last line to `P/script.json` `lines` (keep every earlier line exactly as it is):
    `{"text": "لو الفكرة فادتك، اعمل لايك واشترك في فكرة، وفعّل الجرس.", "caps": "لو الفكرة *فادتك | اعمل *لايك | *واشترك في فكرة | وفعّل *الجرس"}`
@@ -61,4 +68,4 @@ Fill in "Results", change `status: OPEN` to `status: DONE` in the title, and tel
 If you can push to this repo, commit this file; if not, give the user the "Results" text to paste.
 
 ## Results
-(fill in: word → winning spelling · joined or separated negative · anything that still sounds wrong)
+(fill in: word → winning spelling · joined or separated negative · engine A/B winner · anything that still sounds wrong)
