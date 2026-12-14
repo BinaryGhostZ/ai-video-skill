@@ -219,33 +219,31 @@ if mus and mus != 'none':
         m *= (1 - 0.58 * np.clip(lev * 3, 0, 1))[:, None]
     mix += m
 
-def load_sfx_file(c_type):
-    """If <project>/sfx/<type>.wav or ~/.faceless-shorts/sfx/<type>.wav exists, load real Foley audio."""
-    import os
-    home = Path(os.environ.get('FACELESS_HOME', Path.home() / '.faceless-shorts'))
-    for ext in ('.wav', '.mp3', '.ogg'):
-        for cand in [P / 'sfx' / f'{c_type}{ext}', home / 'sfx' / f'{c_type}{ext}']:
-            if cand.exists():
-                raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(cand), '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
-                return np.frombuffer(raw, dtype=np.float32).astype(np.float64)
-    return None
 
-
-for c in cj['cues']:
-    fn = FX.get(c['type'])
-    custom = load_sfx_file(c['type'])
-    if custom is not None:
-        x = custom
+import sys; sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sfxlib
+pre_fx, placed, cat = mix.copy(), [], sfxlib.catalog()
+for k, c in enumerate(sfxlib.cues(P)):
+    path, sid = sfxlib.resolve(P, c, k, cat)
+    if path is not None:          # library / Foley clip: level-matched (-20 dB RMS) by sfx_lib.py, so the level is set, not peak-scaled
+        x = sfxlib.read(path, SR)
+        if c.get('dur'): x = x[:int(float(c['dur']) * SR)]
+        x = x * db(LEVEL.get(c['type'], -10) + 8)
     else:
+        fn = FX.get(c['type'])
         if not fn: print('unknown cue type, skipped:', c['type']); continue
-        kw = {k: v for k, v in c.items() if k in ('dur', 'pitch')}
+        kw = {a: v for a, v in c.items() if a in ('dur', 'pitch')}
         if 'dur' in kw: kw['d'] = kw.pop('dur')
         x = fn(**kw)
-    x = lp(x, 5000) * db(LEVEL.get(c['type'], -10)) * c.get('gain', 1.0) / (np.abs(x).max() + 1e-9) * 0.9
+        x = lp(x, 5000) * db(LEVEL.get(c['type'], -10)) / (np.abs(x).max() + 1e-9) * 0.9
+    x = x * c.get('gain', 1.0) * db(c.get('gain_db', 0))
     i = int(c['t'] * SR); n = min(len(x), N - i)
-    if n > 0 and i >= 0: pan = c.get('pan', 0.0); mix[i:i + n, 0] += x[:n] * (1 - max(0, pan)); mix[i:i + n, 1] += x[:n] * (1 + min(0, pan))
+    if n > 0 and i >= 0:
+        pan = c.get('pan', 0.0); mix[i:i + n, 0] += x[:n] * (1 - max(0, pan)); mix[i:i + n, 1] += x[:n] * (1 + min(0, pan))
+        placed.append((c['t'], c['type'], sid, n / SR))
+sfxlib.report(mix.mean(axis=1), pre_fx.mean(axis=1), placed, SR)
 
 mix = np.tanh(mix * 1.2) / 1.2
 mix *= db(-1) / (np.abs(mix).max() + 1e-9)
 wavfile.write(P / 'data/mix.wav', SR, (mix * 32767).astype(np.int16))
-print(f"data/mix.wav: {DUR:.2f} s · voice: {'yes' if voice is not None else 'NO'} · music: {mus} · {len(cj['cues'])} cues")
+print(f"data/mix.wav: {DUR:.2f} s · voice: {'yes' if voice is not None else 'NO'} · music: {mus} · {len(placed)} cues")

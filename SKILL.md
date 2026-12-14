@@ -112,7 +112,8 @@ In the plan, show the storyboard table (`storyboard.py <proj> check`: shot, time
    AI-image videos: one `add()` per `data/shotlist.json` entry (`at`, asset key = shot id, camera `move`), so the
    picture changes exactly where the storyboard says.
 5. In the project: `node tools/capture.mjs check` (must say CHECK OK) → `node tools/capture.mjs cues` →
-   `SKILL/scripts/py tools/mix.py .` → QA (section 4) → `node tools/capture.mjs video renders/<name>.mp4`.
+   `SKILL/scripts/py SKILL/scripts/sfx_plan.py .` (sound plan; USER approves, see Sound effects below) →
+   `SKILL/scripts/py tools/mix.py .` (read its audibility table) → QA (section 4) → `node tools/capture.mjs video renders/<name>.mp4`.
    Iterating on one shot: `node tools/capture.mjs frames review/f "4.2,4.6"` and look.
 
 ## 4. QA: never show a frame you haven't looked at
@@ -199,7 +200,11 @@ background, and QA with `sheet review/all.jpg 1 10` first). Their STYLE.md files
   2. `$PY scripts/pron_lab.py <proj> --pick "الكلمة=N"` saves it to the project lexicon (`--global` = every video).
   3. Spelling tips that work with this model: change the letters (`قنات`, `ءناة`), add shadda/sukun on the one hard letter, add a comma before a foreign name. Avoid full MSA tashkeel and case endings (`الوَجَعِ`): the Egyptian fine-tune changed the transformer but kept the base character embeddings, so heavy tashkeel is input the fine-tune may rarely have seen and can pull the reading toward MSA: compare it against the plain spelling in `pron_lab.py` before keeping it.
   4. Lexicon entries change HOW a word is said, never WHICH word (no synonyms: `قاعدة` also means "sitting"); a meaning-changing rewrite goes in that line's `"tts"`. A line with `"tts"` skips the lexicon, so drop hand-written `tts` once its words are in the lexicon.
-- **Real Foley:** put `.wav/.mp3` effects in `~/.faceless-shorts/sfx/<type>.wav` (arabic-motion and deep-dive `mix.py` load them).
+- **Sound effects library (deep-dive, arabic-motion):** one shared library, `~/.faceless-shorts/sfx/` + `catalog.json`, that grows with every video.
+  1. Add a real sound once: `$PY scripts/sfx_lib.py add file.wav --type whoosh --id whoosh-air-soft --source "<site>" --license "<license>"` (trimmed and level-matched on the way in; only sounds you may use commercially). `scan` registers loose `<type>.wav` files already there; `list` shows the library and which videos used each clip. Name ids by what the sound is, not by the video.
+  2. Per video: after `capture.mjs cues`, `$PY scripts/sfx_plan.py <proj>` writes `data/sfx_plan.json` and prints every cue with the word under it and the sound it will use (several clips of one type rotate; types with no clip use the built-in sound). **USER gate:** they approve or edit it: `"off": true`, `"gain_db": 3`, `"sfx": "<id>"` or `"procedural"`, or move `"t"` into a pause. Effects that land on every word read as noise: a few that mark the turns beat many.
+  3. `mix.py` follows the plan (warns if the shots changed after it) and prints how much each cue lifts the mix: `NOT HEARD` (< +1 dB) means raise it, move it into a pause, or cut it; a story beat (slam, boom, heartbeat) should show at least about +4 dB.
+  Project-only sounds still work: `sfx/<type>.wav` or `sfx/<id>.wav` in the project.
 
 ## Never
 In a Hero video, swap the locked Hero with blank mannequins/strangers or invent unscripted secondary characters; mix 2D flat drawings with 3D Pixar renders inside the same video or across one channel; generate images before the storyboard passes, put text inside a generated image, or use a landscape image in a 9:16 video; spend the user's money or credits; upload to YouTube or any host without the user asking and confirming; copy another creator's script, shots or frames;
