@@ -3,7 +3,8 @@
   "channel": "قناة فكرة (Fekra)",
   "reference_images": {
     "2d": "assets/fekra_hero_ref.jpg",
-    "3d": "assets/fekra_hero_3d_ref.jpg"
+    "3d": "assets/fekra_hero_3d_ref.jpg",
+    "3d_sheet": "assets/fekra_hero_3d_sheet.jpg"
   },
   "identity": {
     "age": "around 22 years old",

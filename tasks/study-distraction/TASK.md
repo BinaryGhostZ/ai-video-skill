@@ -1,4 +1,4 @@
-# Task: fix "study-distraction" (ليه أول ما تذاكر بتفتكر كل حاجة تانية؟) — status: OPEN
+# Task: fix "study-distraction" (ليه أول ما تذاكر بتفتكر كل حاجة تانية؟) — status: DONE
 
 Project: `~/faceless-shorts/study-distraction` (style deep-dive, voice eg-chatterbox). The rendered video looked
 clean, but the user found 4 problems. Do the steps IN ORDER. Steps marked **USER** need the user's eyes or ears:
@@ -68,4 +68,19 @@ Fill in "Results", change `status: OPEN` to `status: DONE` in the title, and tel
 If you can push to this repo, commit this file; if not, give the user the "Results" text to paste.
 
 ## Results
-(fill in: word → winning spelling · joined or separated negative · engine A/B winner · anything that still sounds wrong)
+- **Engine A/B winner (`voice_ab.py` on L1,2,3,5,6,8,9,14,15):** **`eg-chatterbox`** ("#1 best by far; only word spelling/pronunciation tuning needed" over `voicetut:Karim` and `voicetut:Tareq`). Kept `"voice": "eg-chatterbox"` in both `P/script.json` and `SK/assets/channel.json`.
+- **Pronunciation picks saved to `~/.faceless-shorts/pronunciation_lexicon.json`:**
+  - `درجك` → `الدُّرج بتاعك`
+  - `ما رديتش` → `مَرَدِّتْش` (**JOINED negative won** over separated `ما رديتش` / `ما ردّيتش`)
+  - `ما اتغسلتش` → `مَتْغَسَلِتْش` (**JOINED negative won** over separated `ما اتغسلتش`)
+  - `وما خلصتهاش` → `ولسه ما خلّصتهاش` (reworded with `ولسه ما` rather than fused `ومَخَلَّصْتِهاش`)
+  - `بدأتها` → `بَدَئْتَها`
+  - `علماء` → `عُلماء`
+  - `قرايتهم` → `إرايتهم` (paired with `seed: 115, temperature: 0.55` on L8)
+  - `دلوقتي` → unchanged (sounds right as written; override removed)
+  - `تخلص` → unchanged (sounds right as written; override removed)
+  - `قناة فكرة` → `قنات فكرة` (paired with `seed: 101, temperature: 0.55` on L14)
+  - `اعمل لايك` → `دوس لايك` (also updated L15 `text`/`caps` to `لو استفدت من الفكرة، دوس لايك واشترك في فكرة، وفعّل الجرس.` with `seed: 101, temperature: 0.55`)
+- **Negative rule summary for `scripts/phonetics_ar.py` (`FUSED_NEGATIVES`):** Joined/fused negatives (`مَرَدِّتْش`, `مَتْغَسَلِتْش`) **won** over separated `ما + فعل` for `eg-chatterbox` (`ما خلصتهاش` was resolved via rewording `ولسه ما خلّصتهاش`).
+- **Ending CTA + Visual fixes:** Added line 15 (`s17` medium shot of Hero waving with code-drawn animated `لايك` / `اشترك في فكرة` / `الجرس` card in empty left space), re-ran `live_portrait.py` (clean ears & hairline across all 9 Hero shots), removed face/head labels (`خد فكرة`, `تشتّت الانتباه`, eye white ring on `s06`).
+- **Final render:** `study-distraction-v2.mp4` (`1080x1920`, `38.76 s`, `32.91 MB`, `[QC PASS]`, uploaded to YouTube as `rJ8xpLmgheY`).
