@@ -28,15 +28,20 @@ function draw(t) {
   const blit = () => ctx.drawImage(GL, 0, 0, W, H);
   ctx.save(); sh.draw(lt, d, t, blit); ctx.restore();
   ctx.globalAlpha = 1; ctx.letterSpacing = '0px';
-  const fade = Math.min(clamp(t / 0.25), clamp((T.dur - t) / 0.4));
+  const fade = clamp((T.dur - t) / 0.4);   // no fade-in: frame 0 is the feed preview and the hook, fully composed
   if (fade < 1) { ctx.fillStyle = '#000'; ctx.globalAlpha = 1 - fade; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
   drawCaption(t);
+  if (OP.progress) {   // thin top bar: tells the viewer how short this is ("progressBar": false in script.json to hide)
+    ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(0, 0, W, 7);
+    ctx.fillStyle = OP.progress; ctx.fillRect(0, 0, W * (t / T.dur), 7);
+  }
 }
 
 (async () => {
   try {
     await document.fonts.load('900 100px Inter'); await document.fonts.load('700 100px Cairo', 'بب'); await document.fonts.load('900 100px Cairo', 'بب'); await document.fonts.load('800 100px Inter');
     const script = await (await fetch('script.json', { cache: 'no-store' })).json();
+    OP.progress = script.progressBar === false ? null : (script.progressColor || '#19A7A0');
     if (script.assets) {
       await Promise.all(Object.entries(script.assets).map(async ([k, p]) => { OP.assets[k] = await loadImage(p); }));
     }

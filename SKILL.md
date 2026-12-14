@@ -70,6 +70,13 @@ the payoff line.
 **Nothing on the Hero's face:** no pills, labels, rings or glows over the face or head in Hero shots (they read as a
 stamp on him). Labels go on macro shots only, in empty space; the caption already carries the words.
 
+**Frame 0 is the hook and the feed preview:** no fade from black (the styles start fully composed), shot 1 readable
+on its own. A thin progress bar runs along the top in deep-dive / arabic-motion (`"progressBar": false` to hide,
+`"progressColor"` to change). Keep faces, key objects and labels out of the YouTube UI zones (top 150 px, bottom
+350 px, right 150 px at 1080x1920): `storyboard.py assets` draws them in red on `review/keyframes.jpg`.
+**Optional pause-question beat:** one short line before the fix («تفتكر إيه الحل؟ فكّر ثانيتين.») over a `graphic`
+question card drawn in code; drives comments and rewatches. Not in every video.
+
 **The first 2 seconds decide the video.** Line 0 is the hook (a question or claim under ~2 s) and shot 1 is the
 strongest picture: no logo, title card or slow fade before it. The last line hands back to the first so the loop
 replays. Aim for 30-40 s: shorter scripts hold a larger share of viewers.
@@ -184,6 +191,9 @@ background, and QA with `sheet review/all.jpg 1 10` first). Their STYLE.md files
 - **Before the first voice take:** if the project has a `pron.txt` (the script writer lists risky words there), run
   `$PY scripts/pron_lab.py <proj> --batch <proj>/pron.txt`, let the USER pick by ear, save with `--pick ... --global`,
   and only then run `voice.py`. Words already in the lexicon are skipped by the writer.
+- **Voice cache:** `eg-chatterbox` caches every sentence in `data/tts_cache/` by its spoken text, settings and seed,
+  so after a lexicon pick or a script edit a plain `voice.py <proj>` regenerates ONLY the sentences that changed and
+  keeps every approved take. `--fix-lines` always makes a new take.
 - **Fixing a mispronounced word** (venv-eg python, `PY=~/.faceless-shorts/venv-eg/Scripts/python.exe`):
   1. `$PY scripts/pron_lab.py <proj> "الكلمة" "تهجئة٢" "تهجئة٣"` speaks the word's real script line with each spelling × 3 seeds into `review/pron_lab/<n>/all.wav` (order in `index.md`). Let the USER listen and choose; Whisper can't judge Egyptian accent.
   2. `$PY scripts/pron_lab.py <proj> --pick "الكلمة=N"` saves it to the project lexicon (`--global` = every video).

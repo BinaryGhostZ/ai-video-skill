@@ -58,15 +58,20 @@ function draw(t) {
   ctx.globalAlpha = 1; ctx.letterSpacing = '0px';
   if (i > 0 && lt < 0.11) { ctx.fillStyle = '#FFFFFF'; ctx.globalAlpha = 0.5 * (1 - lt / 0.11); ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
   drawBanner();
-  const fade = Math.min(clamp(t / 0.2), clamp((T.dur - t) / 0.3));
+  const fade = clamp((T.dur - t) / 0.3);   // no fade-in: frame 0 is the feed preview and the hook, fully composed
   if (fade < 1) { ctx.fillStyle = '#000'; ctx.globalAlpha = 1 - fade; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
   drawCaption(t);
+  if (OP.progress) {   // thin top bar: tells the viewer how short this is ("progressBar": false in script.json to hide)
+    ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(0, 0, W, 7);
+    ctx.fillStyle = OP.progress; ctx.fillRect(0, 0, W * (t / T.dur), 7);
+  }
 }
 
 (async () => {
   try {
     await document.fonts.load('900 100px Inter'); await document.fonts.load('700 100px Cairo', 'بب'); await document.fonts.load('900 100px Cairo', 'بب');
     const script = await (await fetch('script.json', { cache: 'no-store' })).json();
+    OP.progress = script.progressBar === false ? null : (script.progressColor || '#19A7A0');
     if (script.assets) {
       await Promise.all(Object.entries(script.assets).map(async ([k, p]) => { OP.assets[k] = await loadAsset(p); }));
     }

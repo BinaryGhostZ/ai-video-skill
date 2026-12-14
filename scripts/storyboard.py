@@ -357,6 +357,11 @@ def cmd_assets(P, SB, S):
             x, y = 8 + c * (tw + 8), 8 + r * (th + 52)
             if sh['id'] in final:
                 sheet.paste(final[sh['id']].resize((tw, th)), (x, y + 44))
+                k = tw / W              # YouTube Shorts UI zones (top 150, bottom 350, right 150 px at 1080x1920)
+                for box in ((x, y + 44, x + tw, y + 44 + 150 * k),
+                            (x, y + 44 + th - 350 * k, x + tw, y + 44 + th),
+                            (x + tw - 150 * k, y + 44, x + tw, y + 44 + th)):
+                    d.rectangle(box, outline=(255, 70, 70), width=1)
             else:
                 d.rectangle((x, y + 44, x + tw, y + 44 + th), outline=(90, 90, 90))
                 d.text((x + 8, y + 60), sh['type'], fill=(160, 160, 160))
@@ -372,7 +377,8 @@ def cmd_assets(P, SB, S):
     for e in errs:
         print('[FAIL]', e)
     print(f'{len(final)} images -> assets/<id>.jpg · data/shotlist.json · LOOK AT review/keyframes.jpg '
-          '(one row per act: same light along a row, the Hero identical everywhere)')
+          '(one row per act: same light along a row, the Hero identical everywhere; red boxes = YouTube UI, '
+          'keep faces and key objects out of them)')
     if errs:
         sys.exit(2)
 

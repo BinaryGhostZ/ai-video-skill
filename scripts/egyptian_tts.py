@@ -11,7 +11,7 @@ sentence is spoken in ONE pass. Generation settings (exaggeration, cfg_weight, t
 come from the sentence's FIRST line, else script.json. Spoken text: the line's "tts" if set, else its "text" through
 phonetics_ar (numbers, pause marks, lexicon). Test hard words with pron_lab.py.
 """
-import argparse, json, os, re, subprocess, tempfile
+import argparse, hashlib, json, os, re, subprocess, tempfile
 from pathlib import Path
 import numpy as np
 from scipy.io import wavfile
@@ -164,9 +164,28 @@ def main():
     default_ref = resolve_ref(S.get('ref_audio')) or resolve_ref(voice_cfg if voice_cfg.startswith('clone:') else None) \
         or default_ref_audio()
 
-    def say(text, first):
-        """One sentence. Up to 3 takes; keep the first whose length is plausible, else the most plausible one."""
+    cache_dir = P / 'data' / 'tts_cache'
+
+    def say(text, first, fresh=False):
+        """One sentence. Up to 3 takes; keep the first whose length is plausible, else the most plausible one.
+        Cached by (spoken text, settings, seed): a full re-run only regenerates sentences whose words or settings
+        changed (e.g. after a lexicon pick). fresh=True (--fix-lines) always makes a new take."""
         g = lambda k, d: first.get(k, S.get(k, d))
+        key = hashlib.sha1(json.dumps([text, REPO, g('exaggeration', 0.55), g('cfg_weight', 0.52), g('temperature', 0.55),
+                                       int(g('seed', 101)) + args.seed_offset, first.get('ref_audio') or str(default_ref),
+                                       first.get('speed'), global_speed, S.get('tighten_silences', True),
+                                       S.get('max_silence', 0.26), S.get('keep_silence', 0.11)],
+                                      ensure_ascii=False).encode('utf-8')).hexdigest()[:16]
+        cp = cache_dir / f'{key}.npy'
+        if cp.exists() and not fresh:
+            print(f'[CACHE] {text[:50]}', flush=True)
+            return np.load(cp).astype(np.float64)
+        x = _say(text, first, g)
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        np.save(cp, x.astype(np.float32))
+        return x
+
+    def _say(text, first, g):
         wcount = max(2, len(re.sub(r'[^\w\s]+', '', text).split()))
         lo, hi = 0.14 * wcount, max(5.5, wcount * 0.78)
         base_temp, takes = float(g('temperature', 0.55)), []
@@ -185,9 +204,9 @@ def main():
         sp = float(first.get('speed', 0.88 if is_countdown else global_speed))
         return trim(atempo(x, sp)) if abs(sp - 1.0) >= 0.01 else x
 
-    def synth_group(g):
+    def synth_group(g, fresh=False):
         """-> (audio, [(start, end) of each line inside it])"""
-        x = say(' '.join(speech_text(L[i]) for i in g), L[g[0]])
+        x = say(' '.join(speech_text(L[i]) for i in g), L[g[0]], fresh)
         n = len(x) / SR
         cuts = [(0.0, 0.0)]
         if len(g) > 1:
@@ -208,7 +227,7 @@ def main():
         rev = P / 'review'; rev.mkdir(exist_ok=True)
         chunks = []
         for g in [g for g in groups if spot & set(g)]:
-            seg, _ = synth_group(g)
+            seg, _ = synth_group(g, fresh=True)
             seg = seg / (np.abs(seg).max() + 1e-9) * 0.9
             p = rev / f'spot_check_L{g[0]}-{g[-1]}.wav'
             wavfile.write(p, SR, (seg * 32767).astype(np.int16))
@@ -245,7 +264,7 @@ def main():
             rel = [(old[i]['start'] - old[g[0]]['start'], old[i]['end'] - old[g[0]]['start']) for i in g]
             tag = '[KEPT] '
         else:
-            x, rel = synth_group(g)
+            x, rel = synth_group(g, fresh=bool(fix))
             if fix and ref_rms:
                 x = x * ref_rms / rms(x)
             tag = '[NEW]  ' if fix else ''
