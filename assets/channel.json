@@ -8,13 +8,25 @@
     "hero": "assets/character.json",
     "voice": "eg-chatterbox",
     "speed": 1.0,
-    "length_s": [30, 40],
+    "length_s": [
+      30,
+      40
+    ],
     "music": "mystery_to_calm",
-    "images": "storyboard-first (scripts/storyboard.py), 9:16, no text inside images"
+    "images": "storyboard-first (scripts/storyboard.py), 9:16, no text inside images",
+    "ending": "the payoff line, then the CTA line (publish.cta_line) as its own last line, with the Hero waving or pointing at a subscribe button drawn in code"
   },
   "publish": {
-    "hashtags_base": ["#فكرة", "#علم_النفس", "#تطوير_الذات"],
-    "cta_line": "احفظ الفيديو وتابع قناتنا فكرة",
-    "playlists": ["علم النفس ببساطة", "إنتاجية وعادات", "فكرة من كتاب"]
+    "hashtags_base": [
+      "#فكرة",
+      "#علم_النفس",
+      "#تطوير_الذات"
+    ],
+    "cta_line": "لو الفكرة فادتك، اعمل لايك واشترك في فكرة، وفعّل الجرس.",
+    "playlists": [
+      "علم النفس ببساطة",
+      "إنتاجية وعادات",
+      "فكرة من كتاب"
+    ]
   }
 }

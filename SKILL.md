@@ -62,6 +62,12 @@ Write numbers as they're said ("seven"). Read it out loud in your head: if it so
 Original writing only: take a format you like, never another creator's script or shots. Every fact is checked against a
 reliable source (list them in `script.json` "sources"). Health topics: accurate, no gore, no scary misinformation.
 
+**Ending:** after the payoff, the channel's CTA (`assets/channel.json` → `publish.cta_line`, Fekra: «لو الفكرة فادتك،
+اعمل لايك واشترك في فكرة، وفعّل الجرس.») as its OWN last line (about 3 s) with its own shot; never squeeze it into
+the payoff line.
+**Nothing on the Hero's face:** no pills, labels, rings or glows over the face or head in Hero shots (they read as a
+stamp on him). Labels go on macro shots only, in empty space; the caption already carries the words.
+
 **The first 2 seconds decide the video.** Line 0 is the hook (a question or claim under ~2 s) and shot 1 is the
 strongest picture: no logo, title card or slow fade before it. The last line hands back to the first so the loop
 replays. Aim for 30-40 s: shorter scripts hold a larger share of viewers.

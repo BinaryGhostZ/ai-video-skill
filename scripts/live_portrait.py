@@ -106,6 +106,18 @@ def animate_portrait(wrapper, cropper, inf_cfg, crop_cfg, fn, src_path: Path, fg
         taper = np.clip((cut_b - yy) / max(1.0, cut_b - cut_a), 0.0, 1.0)
         taper = taper * taper * (3.0 - 2.0 * taper)  # smoothstep feather
         mask_ori_float = mask_ori_float * taper
+        # ...and only the inner face across: LivePortrait re-renders at 512 px and smears thin edges, so ears,
+        # temples and side hair stay the original pixels (they were the "broken ears" in close-ups).
+        xs = np.where(mask_ori_float[:, :, 0] > 0.1)[1]
+        if len(xs) > 10:
+            x0, x1 = int(xs.min()), int(xs.max())
+            w = max(1.0, x1 - x0)
+            xx = np.arange(mask_ori_float.shape[1], dtype=np.float32)[None, :, None]
+            side = np.minimum(xx - (x0 + 0.20 * w), (x1 - 0.20 * w) - xx) / (0.08 * w)
+            side = np.clip(side, 0.0, 1.0)
+            mask_ori_float = mask_ori_float * (side * side * (3.0 - 2.0 * side))
+            top = np.clip((yy - (y0 + 0.12 * (y1 - y0))) / max(1.0, 0.08 * (y1 - y0)), 0.0, 1.0)
+            mask_ori_float = mask_ori_float * (top * top * (3.0 - 2.0 * top))   # hairline stays original too
     # Feather mask softly for stylized 2D/3D art paste-back
     fg_alpha = None
     base_rgb = img_rgb
