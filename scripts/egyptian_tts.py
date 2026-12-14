@@ -3,6 +3,7 @@ Called by voice.py for "voice": "eg-chatterbox" or "clone:<name>"; runs in ~/.fa
 
   egyptian_tts.py <project>                      script.json -> data/narration.wav + data/lines.json
   egyptian_tts.py <project> --fix-lines 6,11     regenerate the SENTENCES holding those lines, keep the rest as is
+                                                 (lines added at the END of script.json are generated too: --fix-lines 15)
   egyptian_tts.py <project> --spot-check 2,5     audition those sentences into review/spot_check*.wav
 
 Lines are grouped into sentences (a line ending in . ? ! ؟ : closes one; "break": true forces a close) and each
@@ -224,9 +225,13 @@ def main():
         old_sr, old_i16 = wavfile.read(P / 'data/narration.wav')
         old_wav = old_i16.astype(np.float64) / 32767.0
         old = json.loads((P / 'data/lines.json').read_text(encoding='utf-8'))['lines']
-        if old_sr != SR or len(old) != len(L):
+        appended = len(L) > len(old) and all(old[i]['text'] == L[i]['text'] for i in range(len(old)))
+        if old_sr != SR or (len(old) != len(L) and not appended):
             raise SystemExit(f'--fix-lines: narration is {old_sr} Hz with {len(old)} lines; script has {len(L)} lines. '
-                             'Lines were added or removed: regenerate everything.')
+                             'Lines were changed in the middle: regenerate everything.')
+        if appended:                     # new lines at the END (e.g. the CTA): generate them, keep everything before
+            fix |= set(range(len(old), len(L)))
+            print(f'[APPEND] new lines {len(old)}..{len(L) - 1} will be generated; earlier lines are kept')
         old_slice = lambda g: old_wav[int(round(old[g[0]]['start'] * SR)):int(round(old[g[-1]]['end'] * SR))].copy()
         kept = [old_slice(g) for g in groups if not fix & set(g)]
         ref_rms = float(np.median([rms(k) for k in kept])) if kept else None
