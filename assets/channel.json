@@ -1,0 +1,30 @@
+{
+  "name": "اسم قناتك",
+  "handle": "@your-channel",
+  "about": "What the channel is about, in one sentence (the script AI reads this)",
+  "defaults": {
+    "style": "deep-dive",
+    "look": "3d",
+    "hero": "assets/character.json",
+    "voice": "eg-chatterbox",
+    "speed": 1.0,
+    "length_s": [
+      30,
+      40
+    ],
+    "music": "mystery_to_calm",
+    "images": "storyboard-first (scripts/storyboard.py), 9:16, no text inside images",
+    "ending": "the payoff line, then the CTA line (publish.cta_line) as its own last line, with the Hero waving or pointing at a subscribe button drawn in code"
+  },
+  "publish": {
+    "hashtags_base": [
+      "#اسم_قناتك",
+      "#Shorts"
+    ],
+    "cta_line": "لو الفيديو فادك، اعمل لايك واشترك في القناة، وفعّل الجرس.",
+    "playlists": [
+      "سلسلة ١",
+      "سلسلة ٢"
+    ]
+  }
+}
