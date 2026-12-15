@@ -186,6 +186,8 @@ def character_block(P):
         if p.exists():
             c = json.loads(p.read_text(encoding='utf-8'))
             i = c.get('identity', {})
+            if any(str(v).startswith('<') for v in i.values()):
+                print(f'[WARN] {p}: fill in the Hero "identity" (it still has <placeholders>)')
             return (f'The Hero (exactly as in the reference images, same face, proportions and colours): {i.get("age", "")}, '
                     f'{i.get("hair", "")}, {i.get("face", "")}, wearing {i.get("clothing", "")}.'), c
     return 'The Hero exactly as in the reference images.', {}
